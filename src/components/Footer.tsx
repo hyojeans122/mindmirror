@@ -8,7 +8,7 @@ const Footer = () => {
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
           <div className="text-center md:text-left">
             <p className="text-sm text-muted-foreground">
-              © {new Date().getFullYear()} MindMirror - 당신의 감정을 비추는 AI 일기
+              © {new Date().getFullYear()} TodayMirror - 오늘 하루를 다시 돌아보는 AI 일기
             </p>
           </div>
           

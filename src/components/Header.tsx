@@ -23,9 +23,9 @@ const Header = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-medium text-mindmirror-navy">
-              MindMirror
+              TodayMirror
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">당신의 감정을 비추는 AI 일기</p>
+            <p className="text-sm text-muted-foreground mt-1">오늘 하루를 다시 돌아볼 수 있게 도와주는 서비스</p>
           </div>
           
           <div className="text-right">
