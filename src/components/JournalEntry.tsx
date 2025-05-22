@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 
 interface JournalEntryProps {
   onAnalyze: (text: string) => void;
@@ -15,23 +16,24 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [isAutoSaving, setIsAutoSaving] = useState<boolean>(false);
   const { toast } = useToast();
+  const { user } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const autoSaveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // Load any saved draft when component mounts
+    // 로컬 스토리지에서 저장된 임시 데이터 로드
     const savedEntry = localStorage.getItem("journalDraft");
     if (savedEntry) {
       setEntry(savedEntry);
       setLastSaved("저장됨");
     }
 
-    // Focus the textarea
+    // 텍스트 영역에 포커스
     if (textareaRef.current) {
       textareaRef.current.focus();
     }
 
-    // Clean up timer on unmount
+    // 컴포넌트 언마운트 시 타이머 정리
     return () => {
       if (autoSaveTimerRef.current) {
         window.clearTimeout(autoSaveTimerRef.current);
@@ -40,7 +42,7 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
   }, []);
 
   useEffect(() => {
-    // Auto-save logic
+    // 자동 저장 로직
     if (entry.trim() === "") return;
 
     if (autoSaveTimerRef.current) {
