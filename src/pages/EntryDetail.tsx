@@ -58,7 +58,17 @@ const EntryDetail = () => {
         }
 
         if (analysisData) {
-          setAnalysis(analysisData);
+          // emotions 필드가 JSON 형식으로 저장되어 있으므로 변환이 필요합니다
+          const formattedAnalysis: AIAnalysisResult = {
+            emotions: Array.isArray(analysisData.emotions) 
+              ? analysisData.emotions 
+              : [], // 빈 배열로 기본값 설정
+            summary: analysisData.summary || "",
+            reflection: analysisData.reflection || "",
+            encouragement: analysisData.encouragement || ""
+          };
+          
+          setAnalysis(formattedAnalysis);
         }
       } catch (error) {
         console.error("데이터를 가져오는 중 오류 발생:", error);
