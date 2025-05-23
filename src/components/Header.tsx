@@ -1,8 +1,13 @@
-
 import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+
+// 헤더 컴포넌트 - 브랜딩, 날짜 표시, 로그인된 사용자 환영 메시지
+// Difficulty: Easy
+// Learning Keywords: React State, Date Formatting, Authentication Context, Conditional Rendering
 
 const Header = () => {
   const [date, setDate] = useState<string>("");
+  const { user, profile } = useAuth();
   
   useEffect(() => {
     const now = new Date();
@@ -25,7 +30,12 @@ const Header = () => {
             <h1 className="text-2xl md:text-3xl font-medium text-mindmirror-navy">
               TodayMirror
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">오늘 하루를 다시 돌아볼 수 있게 도와주는 서비스</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {user && profile ? 
+                `안녕하세요, ${profile.full_name}님! 오늘 하루는 어떠셨나요?` :
+                '오늘 하루를 다시 돌아볼 수 있게 도와주는 서비스'
+              }
+            </p>
           </div>
           
           <div className="text-right">

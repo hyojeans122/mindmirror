@@ -9,7 +9,180 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      ai_analyses: {
+        Row: {
+          ai_model_used: string
+          behavior_summary: string
+          created_at: string
+          diary_id: string
+          emotions: Json
+          encouragement_message: string
+          id: string
+          reflection_questions: Json
+          user_id: string
+        }
+        Insert: {
+          ai_model_used: string
+          behavior_summary: string
+          created_at?: string
+          diary_id: string
+          emotions: Json
+          encouragement_message: string
+          id?: string
+          reflection_questions: Json
+          user_id: string
+        }
+        Update: {
+          ai_model_used?: string
+          behavior_summary?: string
+          created_at?: string
+          diary_id?: string
+          emotions?: Json
+          encouragement_message?: string
+          id?: string
+          reflection_questions?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_analyses_diary_id_fkey"
+            columns: ["diary_id"]
+            isOneToOne: true
+            referencedRelation: "diaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_analyses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diaries: {
+        Row: {
+          content: string
+          created_at: string
+          entry_date: string
+          entry_time: string | null
+          id: string
+          is_analyzed: boolean | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          entry_date: string
+          entry_time?: string | null
+          id?: string
+          is_analyzed?: boolean | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          entry_date?: string
+          entry_time?: string | null
+          id?: string
+          is_analyzed?: boolean | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diaries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id: string
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_settings: {
+        Row: {
+          created_at: string
+          id: string
+          language: string | null
+          notification_enabled: boolean | null
+          notification_time: string | null
+          timezone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language?: string | null
+          notification_enabled?: boolean | null
+          notification_time?: string | null
+          timezone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language?: string | null
+          notification_enabled?: boolean | null
+          notification_time?: string | null
+          timezone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -24,6 +197,42 @@ export type Database = {
       [_ in never]: never
     }
   }
+}
+
+// 추가 타입 정의 (개발 편의를 위한 헬퍼 타입들)
+// Difficulty: Easy
+// Learning Keywords: TypeScript, 타입 정의, 유틸리티 타입
+
+export type Profile = Database['public']['Tables']['profiles']['Row']
+export type ProfileInsert = Database['public']['Tables']['profiles']['Insert']
+export type ProfileUpdate = Database['public']['Tables']['profiles']['Update']
+
+export type Diary = Database['public']['Tables']['diaries']['Row']
+export type DiaryInsert = Database['public']['Tables']['diaries']['Insert']
+export type DiaryUpdate = Database['public']['Tables']['diaries']['Update']
+
+export type AIAnalysis = Database['public']['Tables']['ai_analyses']['Row']
+export type AIAnalysisInsert = Database['public']['Tables']['ai_analyses']['Insert']
+export type AIAnalysisUpdate = Database['public']['Tables']['ai_analyses']['Update']
+
+export type UserSettings = Database['public']['Tables']['user_settings']['Row']
+export type UserSettingsInsert = Database['public']['Tables']['user_settings']['Insert']
+export type UserSettingsUpdate = Database['public']['Tables']['user_settings']['Update']
+
+// AI 분석 결과를 위한 구체적인 타입 정의
+export interface EmotionTag {
+  name: string
+  intensity: number // 1-10 스케일
+  color?: string
+}
+
+export interface ReflectionQuestion {
+  question: string
+  category: 'growth' | 'understanding' | 'future' | 'gratitude'
+}
+
+export interface DiaryWithAnalysis extends Diary {
+  ai_analysis?: AIAnalysis
 }
 
 type DefaultSchema = Database[Extract<keyof Database, "public">]

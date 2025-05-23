@@ -2,10 +2,31 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://auvlucrqmglxjuvagsvw.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF1dmx1Y3JxbWdseGp1dmFnc3Z3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc5MTEyMTMsImV4cCI6MjA2MzQ4NzIxM30.wxdlV3m-BJzof3OggMaES8kD1uCFzqQvE0O98W9K1fI";
+// 환경 변수에서 Supabase URL과 API 키를 가져옴
+// Difficulty: Easy
+// Learning Keywords: Supabase, 환경변수, API 키 보안, 세션 지속성
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://auvlucrqmglxjuvagsvw.supabase.co";
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF1dmx1Y3JxbWdseGp1dmFnc3Z3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc5MTEyMTMsImV4cCI6MjA2MzQ4NzIxM30.wxdlV3m-BJzof3OggMaES8kD1uCFzqQvE0O98W9K1fI";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+// Supabase 클라이언트 생성 - 인증 및 데이터베이스 연결을 위한 클라이언트
+// Difficulty: Easy
+// Learning Keywords: Supabase 클라이언트, 세션 지속성, 자동 토큰 갱신
+export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    // 세션 지속성 설정 - 브라우저 재시작 후에도 로그인 상태 유지
+    persistSession: true,
+    // 세션 저장소 타입 - localStorage 사용 (기본값)
+    storage: window.localStorage,
+    // 자동 토큰 갱신 활성화 - 토큰 만료 전 자동으로 갱신
+    autoRefreshToken: true,
+    // URL에서 세션 정보 감지 - OAuth 리디렉션 처리용
+    detectSessionInUrl: true,
+    // 디버그 모드 - 개발 환경에서만 활성화
+    debug: import.meta.env.DEV,
+    // 토큰 갱신 실패 시 재시도 횟수
+    flowType: 'pkce'
+  }
+});
