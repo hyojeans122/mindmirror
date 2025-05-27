@@ -100,4 +100,8 @@ test-results/
 # 빌드 관련
 build/
 dist/
-out/ 
+out/
+
+# Added by Claude Task Master
+# Environment variables
+# OS specific

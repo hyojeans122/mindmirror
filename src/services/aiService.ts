@@ -1,8 +1,88 @@
-
 import { AIAnalysisResult } from "@/components/AIAnalysis";
+import { analyzeJournalEntry, getDefaultAnalysisResult, validateAnalysisResult } from "./openai";
 
-// AI 분석 결과를 모킹하는 함수
+// 실제 OpenAI API를 사용한 일기 분석 서비스
+// 기존 모킹 로직을 실제 AI 분석으로 교체
+// Difficulty: Mid
+// Learning Keywords: OpenAI 통합, AI 분석, 실제 API 연동, 오류 처리
+
+/**
+ * 일기 텍스트를 분석하여 감정, 요약, 성찰, 격려 메시지를 생성
+ * OpenAI API 실패 시 기본 분석 결과로 fallback
+ */
 export const analyzeJournal = async (text: string): Promise<AIAnalysisResult> => {
+  console.log("🤖 AI 일기 분석 시작:", text.substring(0, 50) + "...");
+  
+  try {
+    // OpenAI API를 통한 실제 AI 분석
+    const openaiResult = await analyzeJournalEntry(text);
+    
+    // 응답 유효성 검증
+    if (!validateAnalysisResult(openaiResult)) {
+      console.warn("⚠️ AI 응답 유효성 검증 실패, 기본 결과 사용");
+      const defaultResult = getDefaultAnalysisResult(text);
+      return convertToAIAnalysisResult(defaultResult);
+    }
+    
+    console.log("✅ OpenAI AI 분석 완료");
+    return convertToAIAnalysisResult(openaiResult);
+    
+  } catch (error) {
+    console.error("❌ OpenAI 분석 실패, 기본 분석 사용:", error);
+    
+    // OpenAI API 실패 시 기본 분석 결과 제공
+    const defaultResult = getDefaultAnalysisResult(text);
+    return convertToAIAnalysisResult(defaultResult);
+  }
+};
+
+/**
+ * OpenAI 응답 형태를 기존 AIAnalysisResult 형태로 변환
+ */
+function convertToAIAnalysisResult(openaiResult: {
+  emotions: string[];
+  emotionDescription: string;
+  behaviorSummary: string;
+  reflectionQuestions: string[];
+  encouragementMessage: string;
+}): AIAnalysisResult {
+  
+  // emotions 배열을 감정 객체 형태로 변환
+  const emotions = openaiResult.emotions.slice(0, 3).map((emotion, index) => ({
+    name: emotion,
+    description: index === 0 ? openaiResult.emotionDescription : `${emotion}의 감정을 느끼고 계시는군요.`
+  }));
+  
+  // 감정이 부족하면 기본 감정 추가
+  if (emotions.length === 0) {
+    emotions.push({
+      name: "평온",
+      description: "일상에서 느끼는 안정적인 감정 상태를 보이고 있습니다."
+    });
+  }
+  
+  if (emotions.length === 1) {
+    emotions.push({
+      name: "성찰적",
+      description: "자신의 내면을 돌아보며 생각을 정리하고 있습니다."
+    });
+  }
+  
+  return {
+    emotions: emotions,
+    summary: openaiResult.behaviorSummary,
+    reflection: openaiResult.reflectionQuestions[0] || "오늘 하루를 돌아보며 어떤 점이 가장 기억에 남나요?",
+    reflectionQuestions: openaiResult.reflectionQuestions.length > 1 ? openaiResult.reflectionQuestions : undefined,
+    encouragement: openaiResult.encouragementMessage,
+  };
+}
+
+// ========================================
+// 📝 기존 모킹 로직 (참고용으로 보관)
+// ========================================
+
+// AI 분석 결과를 모킹하는 함수 (현재는 사용하지 않음)
+export const analyzeJournalLegacy = async (text: string): Promise<AIAnalysisResult> => {
   // 실제 애플리케이션에서는 이 부분이 OpenAI API와 통신하게 됩니다.
   console.log("Analyzing journal entry:", text.substring(0, 50) + "...");
   
@@ -107,7 +187,7 @@ export const analyzeJournal = async (text: string): Promise<AIAnalysisResult> =>
   });
 };
 
-// 텍스트에서 요약 생성
+// 텍스트에서 요약 생성 (레거시 - 참고용)
 function generateSummary(text: string): string {
   // 실제로는 AI가 처리하지만, 여기서는 간단한 요약을 반환합니다
   const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
@@ -136,7 +216,7 @@ function generateSummary(text: string): string {
   return summary.length > 100 ? summary : summary + " " + commonActivities[Math.floor(Math.random() * commonActivities.length)];
 }
 
-// 감정에 기반한 질문 생성
+// 감정에 기반한 질문 생성 (레거시 - 참고용)
 function generateReflection(emotions: { name: string; description: string }[]): string {
   const reflectionQuestions = {
     "행복": [
@@ -195,44 +275,44 @@ function generateReflection(emotions: { name: string; description: string }[]): 
   return defaultQuestions[Math.floor(Math.random() * defaultQuestions.length)];
 }
 
-// 감정에 기반한 격려 메시지 생성
+// 감정에 기반한 격려 메시지 생성 (레거시 - 참고용)
 function generateEncouragement(emotions: { name: string; description: string }[]): string {
   const encouragements = {
     "행복": [
-      "이 행복한 순간들을 기억하고, 어려울 때 이 기억이 당신에게 힘이 될 거예요.",
-      "당신의 기쁨이 느껴져요. 이런 순간들이 당신의 삶에 더 많아지길 바랍니다."
+      "이 행복한 순간을 충분히 음미하세요. 당신이 만들어낸 이 기쁨이 내일의 에너지가 될 거예요.",
+      "행복을 느끼는 당신의 마음이 정말 아름답습니다. 이런 순간들이 삶을 더욱 풍요롭게 만들어가고 있어요."
     ],
     "슬픔": [
-      "슬픔도 우리 삶의 일부예요. 이 감정을 느끼는 것은 당신이 진실되게 살고 있다는 증거입니다.",
-      "지금 느끼는 슬픔은 언젠가 지나갈 거예요. 그 과정에서 당신은 더 강해질 거예요."
+      "슬픔도 당신이라는 사람의 깊이를 보여주는 소중한 감정입니다. 이 마음을 온전히 느끼는 것도 용기예요.",
+      "지금의 슬픔이 당신을 더 따뜻하고 지혜로운 사람으로 만들어 갈 거예요. 충분히 슬퍼해도 괜찮아요."
     ],
     "불안": [
-      "불안함 속에서도 한 걸음씩 나아가는 당신의 용기가 대단해요.",
-      "이 불안한 감정도 당신을 보호하려는 마음의 신호일 수 있어요. 그 메시지에 귀 기울여보세요."
+      "불안한 마음도 자연스러운 감정이에요. 이런 감정을 느끼는 자신을 있는 그대로 받아들여보세요.",
+      "걱정되는 마음 뒤에는 소중한 것을 지키려는 당신의 마음이 있어요. 그 마음을 알아주세요."
     ],
     "감사": [
-      "감사함을 느낄 줄 아는 당신의 마음이 아름답습니다.",
-      "감사하는 마음은 더 많은 감사할 일들을 당신의 삶에 불러올 거예요."
+      "감사하는 마음을 가진 당신이 정말 특별해요. 이런 마음가짐이 더 많은 좋은 일들을 불러올 거예요.",
+      "감사할 줄 아는 당신의 마음이 주변 사람들에게도 따뜻함을 전하고 있을 거예요."
     ],
     "분노": [
-      "화가 난다는 것은 당신에게 중요한 가치가 있다는 증거예요. 그 에너지를 긍정적인 방향으로 활용해보세요.",
-      "당신의 감정은 모두 타당해요. 그 감정을 알아차리고 이해하는 것이 첫 단계입니다."
+      "화가 나는 것도 당연해요. 이 감정을 통해 당신이 소중히 여기는 가치를 알 수 있어요.",
+      "분노 뒤에 숨은 당신의 진심을 들여다보세요. 그 마음을 이해하고 보살펴주세요."
     ],
     "평온": [
-      "이 평온함을 만끽하세요. 당신은 이 순간을 충분히 누릴 자격이 있어요.",
-      "평온함 속에서 당신만의 내면의 목소리를 더 선명하게 들을 수 있을 거예요."
+      "평온한 마음을 유지하고 있는 당신이 대단해요. 이런 안정감이 일상의 소중한 힘이 되고 있어요.",
+      "마음의 평화를 찾은 당신의 모습이 아름답습니다. 이런 순간들이 삶의 든든한 기반이 되어줄 거예요."
     ],
     "혼란": [
-      "혼란스러운 시기는 성장의 시작점일 수 있어요. 이 과정을 통해 새로운 깨달음을 얻게 될 거예요.",
-      "때로는 모든 답을 알지 못해도 괜찮아요. 하루하루 한 걸음씩 나아가는 것으로 충분합니다."
+      "복잡한 상황 속에서도 자신을 돌아보는 당신이 정말 대단해요. 이 혼란도 성장의 과정이에요.",
+      "혼란스러워하는 것도 괜찮아요. 이런 고민하는 시간들이 더 명확한 답을 찾게 해줄 거예요."
     ],
     "호기심": [
-      "당신의 호기심이 새로운 가능성의 문을 열어줄 거예요. 그 호기심을 따라가 보세요.",
-      "질문을 두려워하지 않는 당신의 태도가 풍요로운 경험으로 이어질 거예요."
+      "새로운 것에 대한 관심과 열린 마음이 정말 멋져요. 이런 호기심이 삶을 더욱 풍성하게 만들어갈 거예요.",
+      "궁금해하고 탐구하는 당신의 마음이 앞으로도 많은 발견과 성장을 가져다줄 거예요."
     ],
     "만족": [
-      "지금 이 순간에 만족할 줄 아는 당신의 모습이 아름답습니다.",
-      "작은 것에도 만족할 줄 아는 마음이 행복의 비결일지도 모르겠어요."
+      "현재에 만족할 줄 아는 당신의 지혜가 정말 소중해요. 이런 마음가짐이 진정한 행복의 열쇠예요.",
+      "만족스러워하는 당신의 모습이 보기 좋아요. 이런 긍정적인 에너지가 더 좋은 일들을 만들어낼 거예요."
     ]
   };
   
@@ -245,11 +325,11 @@ function generateEncouragement(emotions: { name: string; description: string }[]
   }
   
   // 기본 격려 메시지
-  const defaultEncouragements = [
-    "오늘 하루도 잘 마무리했네요. 당신의 노력과 성장을 응원합니다.",
-    "자신의 감정을 마주하는 용기 있는 모습이 멋져요. 내일도 당신을 응원합니다.",
-    "지금 이 순간의 당신도 충분히 가치 있고 소중한 사람이에요."
+  const defaultMessages = [
+    "오늘도 자신과 마주하며 성장하고 있는 당신이 정말 대단해요. 이런 기록 하나하나가 더 나은 내일을 만들어가고 있어요.",
+    "일기를 쓰며 자신을 돌아보는 시간을 가진 것만으로도 충분히 의미 있어요. 당신의 이런 노력이 정말 소중합니다.",
+    "매일매일 자신과 솔직하게 마주하는 당신의 용기에 박수를 보내요. 이런 성찰이 삶을 더욱 풍요롭게 만들어갈 거예요."
   ];
   
-  return defaultEncouragements[Math.floor(Math.random() * defaultEncouragements.length)];
+  return defaultMessages[Math.floor(Math.random() * defaultMessages.length)];
 }

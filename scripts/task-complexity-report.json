@@ -1,0 +1,133 @@
+{
+  "meta": {
+    "generatedAt": "2025-05-26T13:29:01.826Z",
+    "tasksAnalyzed": 15,
+    "totalTasks": 15,
+    "analysisCount": 15,
+    "thresholdScore": 5,
+    "projectName": "Taskmaster",
+    "usedResearch": true
+  },
+  "complexityAnalysis": [
+    {
+      "taskId": 1,
+      "taskTitle": "Setup Project Repository",
+      "complexityScore": 3,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Break down the task into: 1) Create a new Git repository, 2) Set up the main branch and version control practices, 3) Grant repository access to team members.",
+      "reasoning": "This task involves straightforward steps but requires coordination among team members. Breaking it into three subtasks ensures clarity and thoroughness."
+    },
+    {
+      "taskId": 2,
+      "taskTitle": "Configure Development Environment",
+      "complexityScore": 5,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Divide the task into: 1) Install React and TypeScript, 2) Set up Supabase integration, 3) Configure SPA structure, 4) Integrate Shadcn/UI components.",
+      "reasoning": "Setting up a development environment involves multiple tools and configurations. Decomposing it into specific installations and configurations helps manage dependencies and ensures a functional setup."
+    },
+    {
+      "taskId": 3,
+      "taskTitle": "Implement User Authentication",
+      "complexityScore": 6,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Break down the task into: 1) Implement user sign-up, 2) Implement user login, 3) Develop profile management, 4) Ensure secure credential handling.",
+      "reasoning": "User authentication encompasses several critical components. Dividing it into distinct functionalities allows for focused development and testing of each aspect."
+    },
+    {
+      "taskId": 4,
+      "taskTitle": "Design Basic UI Layout",
+      "complexityScore": 4,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Divide the task into: 1) Design layout using React, 2) Integrate Shadcn/UI components, 3) Apply specified UI tone and mood.",
+      "reasoning": "Designing the UI layout involves multiple design and integration steps. Breaking it down ensures each design aspect is addressed systematically."
+    },
+    {
+      "taskId": 5,
+      "taskTitle": "Develop Diary Entry Feature",
+      "complexityScore": 7,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Break down the task into: 1) Create text input component, 2) Implement auto-save functionality, 3) Develop temporary save feature, 4) Add 'AI Analysis Request' button.",
+      "reasoning": "This feature involves multiple interactive elements. Decomposing it allows for focused development and testing of each functionality."
+    },
+    {
+      "taskId": 6,
+      "taskTitle": "Implement Diary Storage and Retrieval",
+      "complexityScore": 6,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Divide the task into: 1) Set up Supabase database schema, 2) Implement diary entry storage, 3) Develop retrieval and display functionality.",
+      "reasoning": "Storing and retrieving diary entries requires database setup and integration. Breaking it down ensures each step is properly implemented and tested."
+    },
+    {
+      "taskId": 7,
+      "taskTitle": "Integrate AI Summary Feature",
+      "complexityScore": 8,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Break down the task into: 1) Connect to AI text analysis API, 2) Extract key emotions from entries, 3) Summarize actions from entries, 4) Display summaries to users.",
+      "reasoning": "Integrating AI features involves multiple steps, including API integration and data processing. Decomposing it allows for systematic development and testing."
+    },
+    {
+      "taskId": 8,
+      "taskTitle": "Develop Open-ended Question Feature",
+      "complexityScore": 6,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Divide the task into: 1) Analyze diary content for emotions and actions, 2) Generate reflective questions using AI, 3) Display questions to users.",
+      "reasoning": "Generating personalized questions based on diary content involves content analysis and AI integration. Breaking it down ensures each component is effectively developed."
+    },
+    {
+      "taskId": 9,
+      "taskTitle": "Implement Encouragement Message Feature",
+      "complexityScore": 5,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Break down the task into: 1) Analyze diary content for user emotions, 2) Generate personalized encouragement messages using AI, 3) Display messages to users.",
+      "reasoning": "Creating personalized messages requires content analysis and AI processing. Decomposing it allows for focused development of each functionality."
+    },
+    {
+      "taskId": 10,
+      "taskTitle": "Setup Notification System",
+      "complexityScore": 6,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Divide the task into: 1) Develop notification scheduling system, 2) Implement user preference settings, 3) Create emotion-centered message templates, 4) Test notification delivery.",
+      "reasoning": "Setting up a notification system involves scheduling, user preferences, and message content. Breaking it down ensures each aspect is properly addressed."
+    },
+    {
+      "taskId": 11,
+      "taskTitle": "Implement Emotion Data Visualization",
+      "complexityScore": 7,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Break down the task into: 1) Design data visualization components, 2) Process emotion data from diary entries, 3) Implement charts/graphs for emotion patterns, 4) Ensure responsiveness across devices.",
+      "reasoning": "Visualizing emotion data requires design, data processing, and implementation. Decomposing it allows for systematic development and testing."
+    },
+    {
+      "taskId": 12,
+      "taskTitle": "Conduct User Testing and Feedback Collection",
+      "complexityScore": 5,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Divide the task into: 1) Organize user testing sessions, 2) Collect qualitative and quantitative feedback, 3) Analyze feedback for improvements.",
+      "reasoning": "User testing involves organizing sessions, collecting feedback, and analysis. Breaking it down ensures each step is effectively executed."
+    },
+    {
+      "taskId": 13,
+      "taskTitle": "Optimize Performance and Scalability",
+      "complexityScore": 7,
+      "recommendedSubtasks": 4,
+      "expansionPrompt": "Break down the task into: 1) Profile application performance, 2) Optimize codebase, 3) Optimize database queries, 4) Conduct load testing.",
+      "reasoning": "Optimizing performance and scalability involves multiple technical steps. Decomposing it allows for focused improvements in each area."
+    },
+    {
+      "taskId": 14,
+      "taskTitle": "Finalize Documentation",
+      "complexityScore": 4,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Divide the task into: 1) Document codebase and APIs, 2) Create user guides, 3) Review documentation for completeness and clarity.",
+      "reasoning": "Finalizing documentation involves creating and reviewing various documents. Breaking it down ensures thorough and clear documentation."
+    },
+    {
+      "taskId": 15,
+      "taskTitle": "Deploy Application",
+      "complexityScore": 6,
+      "recommendedSubtasks": 3,
+      "expansionPrompt": "Break down the task into: 1) Build application using Vite, 2) Deploy on static web hosting service, 3) Ensure integration with Supabase cloud services.",
+      "reasoning": "Deploying the application involves building, hosting, and integration steps. Decomposing it ensures each step is properly executed and tested."
+    }
+  ]
+}

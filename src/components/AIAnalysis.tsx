@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft } from "lucide-react";
 import EmotionTag from "./EmotionTag";
+import ReflectionQuestions from "./ReflectionQuestions";
 
 export interface AIAnalysisResult {
   emotions: Array<{
@@ -12,6 +13,7 @@ export interface AIAnalysisResult {
   }>;
   summary: string;
   reflection: string;
+  reflectionQuestions?: string[]; // 추가: 여러 성찰 질문
   encouragement: string;
 }
 
@@ -89,15 +91,22 @@ const AIAnalysis = ({ result, onBack, isLoading }: AIAnalysisProps) => {
             </CardContent>
           </Card>
           
-          {/* Reflection Question */}
-          <Card className="border-mindmirror-light-blue bg-mindmirror-light-blue/20">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg">생각해볼 질문</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="italic">{result.reflection}</p>
-            </CardContent>
-          </Card>
+          {/* Reflection Questions */}
+          {result.reflectionQuestions && result.reflectionQuestions.length > 0 ? (
+            <ReflectionQuestions 
+              questions={result.reflectionQuestions} 
+              emotions={result.emotions}
+            />
+          ) : (
+            <Card className="border-mindmirror-light-blue bg-mindmirror-light-blue/20">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">생각해볼 질문</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="italic">{result.reflection}</p>
+              </CardContent>
+            </Card>
+          )}
           
           {/* Encouragement */}
           <Card className="border-mindmirror-light-blue bg-mindmirror-warm-gray/30">
