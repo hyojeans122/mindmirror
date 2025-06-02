@@ -10,48 +10,27 @@ interface EncouragementMessageProps {
   }>;
 }
 
-// 감정에 따른 아이콘과 색상 테마 결정
-// 다양한 감정 상태에 맞는 시각적 피드백 제공
-const getEncouragementTheme = (emotions: Array<{ name: string }>) => {
+// 감정에 따른 아이콘 결정 (색상은 통일)
+const getEncouragementIcon = (emotions: Array<{ name: string }>) => {
   const emotionNames = emotions.map(e => e.name.toLowerCase());
   
   // 긍정적 감정들
   if (emotionNames.some(name => ['행복', '기쁨', '뿌듯', '만족', '감사', '설렘'].includes(name))) {
-    return {
-      icon: Sun,
-      gradient: 'from-yellow-400/20 to-orange-400/20',
-      border: 'border-yellow-400/30',
-      iconColor: 'text-yellow-500'
-    };
+    return Sun;
   }
   
   // 성찰적/평온한 감정들
   if (emotionNames.some(name => ['평온', '성찰', '안정', '집중'].includes(name))) {
-    return {
-      icon: Star,
-      gradient: 'from-blue-400/20 to-purple-400/20',
-      border: 'border-blue-400/30',
-      iconColor: 'text-blue-500'
-    };
+    return Star;
   }
   
   // 희망적/기대감이 있는 감정들
   if (emotionNames.some(name => ['기대', '희망', '용기', '도전'].includes(name))) {
-    return {
-      icon: Sparkles,
-      gradient: 'from-emerald-400/20 to-teal-400/20',
-      border: 'border-emerald-400/30',
-      iconColor: 'text-emerald-500'
-    };
+    return Sparkles;
   }
   
-  // 기본 테마 (사랑과 격려)
-  return {
-    icon: Heart,
-    gradient: 'from-pink-400/20 to-rose-400/20',
-    border: 'border-pink-400/30',
-    iconColor: 'text-pink-500'
-  };
+  // 기본 아이콘
+  return Heart;
 };
 
 const EncouragementMessage: React.FC<EncouragementMessageProps> = ({ 
@@ -59,8 +38,7 @@ const EncouragementMessage: React.FC<EncouragementMessageProps> = ({
   emotions 
 }) => {
   const [isVisible, setIsVisible] = useState(false);
-  const theme = getEncouragementTheme(emotions);
-  const IconComponent = theme.icon;
+  const IconComponent = getEncouragementIcon(emotions);
 
   // 컴포넌트 마운트 시 부드러운 애니메이션 효과
   useEffect(() => {
@@ -75,37 +53,32 @@ const EncouragementMessage: React.FC<EncouragementMessageProps> = ({
       className={`
         relative overflow-hidden transition-all duration-700 ease-out
         ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
-        ${theme.border} bg-gradient-to-br ${theme.gradient}
-        hover:shadow-lg hover:scale-[1.02] transform
+        border-gray-200 bg-gray-50
+        hover:shadow-md hover:bg-gray-100 transform transition-all
       `}
     >
       <CardContent className="p-6">
         <div className="flex items-start space-x-4">
-          {/* 격려 아이콘 */}
-          <div className={`
-            flex-shrink-0 p-3 rounded-full 
-            bg-white/50 backdrop-blur-sm
-            ${theme.iconColor}
-            animate-pulse
-          `}>
-            <IconComponent className="w-6 h-6" />
+          {/* 격려 아이콘 - 톤다운된 색상 */}
+          <div className="flex-shrink-0 p-3 rounded-full bg-white border border-gray-200">
+            <IconComponent className="w-6 h-6 text-gray-500" />
           </div>
           
           {/* 격려 메시지 내용 */}
           <div className="flex-1">
             <div className="mb-2">
-              <h4 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+              <h4 className="text-sm font-medium text-gray-500 uppercase tracking-wide">
                 오늘을 위한 격려
               </h4>
             </div>
             
-            <p className="text-base leading-relaxed font-medium text-foreground">
+            <p className="text-base leading-relaxed font-medium text-gray-700">
               {message}
             </p>
             
             {/* 감정 기반 추가 메시지 */}
-            <div className="mt-4 pt-4 border-t border-white/20">
-              <p className="text-sm text-muted-foreground italic">
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <p className="text-sm text-gray-500 italic">
                 {emotions.length > 0 
                   ? `${emotions[0].name}을/를 느끼는 당신에게 전하는 마음입니다 💝`
                   : "당신의 하루를 응원합니다 🌟"
@@ -114,10 +87,6 @@ const EncouragementMessage: React.FC<EncouragementMessageProps> = ({
             </div>
           </div>
         </div>
-        
-        {/* 배경 장식 효과 */}
-        <div className="absolute top-0 right-0 w-20 h-20 rounded-full bg-white/10 -translate-y-10 translate-x-10" />
-        <div className="absolute bottom-0 left-0 w-16 h-16 rounded-full bg-white/5 translate-y-8 -translate-x-8" />
       </CardContent>
     </Card>
   );

@@ -1,5 +1,6 @@
 import { AIAnalysisResult } from "@/components/AIAnalysis";
 import { analyzeJournalEntry, getDefaultAnalysisResult, validateAnalysisResult } from "./openai";
+import { saveAIAnalysis } from "./aiAnalysisService";
 
 // 실제 OpenAI API를 사용한 일기 분석 서비스
 // 기존 모킹 로직을 실제 AI 분석으로 교체
@@ -9,8 +10,13 @@ import { analyzeJournalEntry, getDefaultAnalysisResult, validateAnalysisResult }
 /**
  * 일기 텍스트를 분석하여 감정, 요약, 성찰, 격려 메시지를 생성
  * OpenAI API 실패 시 기본 분석 결과로 fallback
+ * 분석 완료 후 데이터베이스에 저장
  */
-export const analyzeJournal = async (text: string): Promise<AIAnalysisResult> => {
+export const analyzeJournal = async (
+  text: string, 
+  diaryId?: string, 
+  userId?: string
+): Promise<AIAnalysisResult> => {
   console.log("🤖 AI 일기 분석 시작:", text.substring(0, 50) + "...");
   
   try {
@@ -21,18 +27,57 @@ export const analyzeJournal = async (text: string): Promise<AIAnalysisResult> =>
     if (!validateAnalysisResult(openaiResult)) {
       console.warn("⚠️ AI 응답 유효성 검증 실패, 기본 결과 사용");
       const defaultResult = getDefaultAnalysisResult(text);
-      return convertToAIAnalysisResult(defaultResult);
+      const analysisResult = convertToAIAnalysisResult(defaultResult);
+      
+      // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
+      if (diaryId && userId) {
+        try {
+          await saveAIAnalysis(diaryId, analysisResult, userId);
+          console.log("✅ 기본 분석 결과 데이터베이스 저장 완료");
+        } catch (saveError) {
+          console.error("❌ 분석 결과 저장 실패:", saveError);
+          // 저장 실패해도 분석 결과는 반환
+        }
+      }
+      
+      return analysisResult;
     }
     
     console.log("✅ OpenAI AI 분석 완료");
-    return convertToAIAnalysisResult(openaiResult);
+    const analysisResult = convertToAIAnalysisResult(openaiResult);
+    
+    // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
+    if (diaryId && userId) {
+      try {
+        await saveAIAnalysis(diaryId, analysisResult, userId);
+        console.log("✅ AI 분석 결과 데이터베이스 저장 완료");
+      } catch (saveError) {
+        console.error("❌ 분석 결과 저장 실패:", saveError);
+        // 저장 실패해도 분석 결과는 반환
+      }
+    }
+    
+    return analysisResult;
     
   } catch (error) {
     console.error("❌ OpenAI 분석 실패, 기본 분석 사용:", error);
     
     // OpenAI API 실패 시 기본 분석 결과 제공
     const defaultResult = getDefaultAnalysisResult(text);
-    return convertToAIAnalysisResult(defaultResult);
+    const analysisResult = convertToAIAnalysisResult(defaultResult);
+    
+    // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
+    if (diaryId && userId) {
+      try {
+        await saveAIAnalysis(diaryId, analysisResult, userId);
+        console.log("✅ 기본 분석 결과 데이터베이스 저장 완료");
+      } catch (saveError) {
+        console.error("❌ 분석 결과 저장 실패:", saveError);
+        // 저장 실패해도 분석 결과는 반환
+      }
+    }
+    
+    return analysisResult;
   }
 };
 

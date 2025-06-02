@@ -19,6 +19,7 @@ import { validatePasswordStrength, type PasswordStrengthResult } from "@/utils/s
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -57,6 +58,13 @@ const Auth = () => {
         // 회원가입 시 이름 검증
         if (!fullName.trim()) {
           setError("이름을 입력해주세요.");
+          setIsLoading(false);
+          return;
+        }
+        
+        // 비밀번호 일치 검증
+        if (password !== confirmPassword) {
+          setError("비밀번호가 일치하지 않습니다.");
           setIsLoading(false);
           return;
         }
@@ -194,10 +202,10 @@ const Auth = () => {
           {Object.entries(passwordStrength.requirements).map(([key, met]) => {
             const labels = {
               minLength: "8자 이상",
-              hasUppercase: "대문자 포함",
+              hasUppercase: "대문자 포함 (선택사항)",
               hasLowercase: "소문자 포함", 
               hasNumbers: "숫자 포함",
-              hasSpecialChars: "특수문자 포함",
+              hasSpecialChars: "특수문자 포함 (선택사항)",
               noCommonPatterns: "일반적이지 않은 패턴"
             };
             
@@ -314,10 +322,53 @@ const Auth = () => {
               <PasswordStrengthIndicator />
             </div>
             
+            {/* 회원가입 시 비밀번호 확인 필드 추가 */}
+            {isSignUp && (
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword" className="text-mindmirror-text">비밀번호 확인</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-mindmirror-text-light w-4 h-4" />
+                  <Input
+                    id="confirmPassword"
+                    type="password"
+                    placeholder="비밀번호를 다시 입력해주세요"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className={`pl-10 border-mindmirror-border/50 focus:border-mindmirror-primary ${
+                      confirmPassword && password !== confirmPassword 
+                        ? 'border-red-500 focus:border-red-500' 
+                        : confirmPassword && password === confirmPassword 
+                        ? 'border-green-500 focus:border-green-500' 
+                        : ''
+                    }`}
+                    required
+                  />
+                  {/* 비밀번호 일치 여부 표시 */}
+                  {confirmPassword && (
+                    <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
+                      {password === confirmPassword ? (
+                        <CheckCircle size={16} className="text-green-600" />
+                      ) : (
+                        <XCircle size={16} className="text-red-600" />
+                      )}
+                    </div>
+                  )}
+                </div>
+                {/* 비밀번호 일치 상태 메시지 */}
+                {confirmPassword && (
+                  <p className={`text-xs ${
+                    password === confirmPassword ? 'text-green-600' : 'text-red-600'
+                  }`}>
+                    {password === confirmPassword ? '✓ 비밀번호가 일치합니다' : '✗ 비밀번호가 일치하지 않습니다'}
+                  </p>
+                )}
+              </div>
+            )}
+            
             <Button
               type="submit"
               className="w-full mindmirror-btn"
-              disabled={isLoading || (isSignUp && (!fullName.trim() || (passwordStrength && !passwordStrength.isValid)))}
+              disabled={isLoading || (isSignUp && (!fullName.trim() || (passwordStrength && !passwordStrength.isValid) || password !== confirmPassword))}
             >
               {isLoading ? (
                 <>
@@ -363,6 +414,7 @@ const Auth = () => {
                 setIsSignUp(!isSignUp);
                 setError("");
                 setPassword("");
+                setConfirmPassword("");
                 setFullName("");
               }}
               disabled={isLoading}

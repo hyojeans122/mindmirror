@@ -9,6 +9,7 @@ import { BookOpen, Calendar, ChevronRight, Search, Filter, Plus, Sparkles, Brain
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Layout from "@/components/Layout";
+import LoadingOverlay from "@/components/LoadingOverlay";
 import { getDiaries } from '@/services/diary';
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -115,10 +116,10 @@ const Diary = () => {
   const handleAnalyzeDiary = async (diary: ExtendedDiaryRow) => {
     setAnalyzingDiary(diary.id);
     try {
-      // 사용자 ID와 일기 ID를 함께 전달하여 데이터베이스에 저장
-      const { result, analysisId } = await analyzeJournal(diary.content, diary.id, user?.id);
+      // analyzeJournal 함수가 이제 분석 결과를 자동으로 저장하므로 단순화
+      const result = await analyzeJournal(diary.content, diary.id, user?.id);
       setAnalysisResult(result);
-      setCurrentAnalysisId(analysisId || null);
+      setCurrentAnalysisId(diary.id); // 일기 ID를 분석 ID로 사용
       setShowAnalysis(true);
       
       // 일기 목록에서 해당 일기의 is_analyzed 상태 업데이트
@@ -348,7 +349,6 @@ const Diary = () => {
                           }}
                           className="text-green-700 border-green-700 hover:bg-green-700 hover:text-white"
                         >
-                          <FileText className="mr-1 h-3 w-3" />
                           분석 보기
                         </Button>
                       )}
@@ -435,6 +435,9 @@ const Diary = () => {
           </div>
         )}
       </div>
+      
+      {/* 전역 로딩 오버레이 */}
+      <LoadingOverlay isVisible={!!analyzingDiary} message="AI 분석 중입니다..." />
     </Layout>
   );
 };

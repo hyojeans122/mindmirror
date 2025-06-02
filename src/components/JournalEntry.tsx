@@ -4,10 +4,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Sparkles, Heart, Brain, Clock, TrendingUp, Lightbulb, Star } from "lucide-react";
+import { Sparkles, Heart, Brain, Clock, TrendingUp, Lightbulb, Star, RefreshCw, BookOpen, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { createDiary, getTodayDateString, checkTodayDiaryExists } from '@/services/diary';
+import { createDiary, getTodayDateString, getDiariesByDate, getTodayDiariesCount } from '@/services/diary';
+import { getRandomTopic, getMultipleTopics, getTimeBasedTopic } from '@/services/topicRecommendationService';
 import { useAuth } from "@/contexts/AuthContext";
+import { format } from "date-fns";
+import { ko } from "date-fns/locale";
+import type { Database } from '@/integrations/supabase/types';
+
+type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
 // 일기 작성 컴포넌트 - 사용자 행동 유도 전략 적용
 // UX 전략: 단계별 가이드, 감정적 연결, 진행 상황 표시, 개인화된 메시지
@@ -23,8 +29,12 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
   const [text, setText] = useState("");
   const [currentStep, setCurrentStep] = useState(0);
   const [showMotivation, setShowMotivation] = useState(false);
-  const [todayDiaryExists, setTodayDiaryExists] = useState<boolean>(false);
+  const [todayDiariesCount, setTodayDiariesCount] = useState<number>(0);
+  const [todayDiaries, setTodayDiaries] = useState<DiaryRow[]>([]);
   const [isSaving, setIsSaving] = useState(false);
+  const [showTopicRecommendation, setShowTopicRecommendation] = useState(false);
+  const [recommendedTopics, setRecommendedTopics] = useState<Array<{topic: string, category: string}>>([]);
+  const [selectedTopic, setSelectedTopic] = useState<string>("");
   const { toast } = useToast();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const autoSaveTimerRef = useRef<number | null>(null);
@@ -64,7 +74,7 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
     "🎯 계속 써보세요! 당신의 이야기가 점점 더 풍성해지고 있어요.",
     "💪 대단해요! 이렇게 솔직하게 표현하는 것이 성장의 첫걸음이에요.",
     "🌈 멋져요! 당신만의 특별한 하루가 기록되고 있어요.",
-    "🚀 거의 다 왔어요! AI가 당신의 감정을 분석할 준비가 되었어요."
+    "거의 다 왔어요! AI가 당신의 감정을 분석할 준비가 되었어요."
   ];
 
   // 텍스트 길이에 따른 진행률 계산
@@ -107,24 +117,15 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
       return false;
     }
 
-    if (todayDiaryExists) {
-      toast({
-        title: "이미 오늘 일기를 작성하셨습니다",
-        description: "하루에 하나의 일기만 작성할 수 있습니다.",
-        variant: "destructive",
-      });
-      return false;
-    }
-
     setIsSaving(true);
     try {
       const diaryData = {
-        title: `${new Date().toLocaleDateString('ko-KR')} 일기`,
+        title: `${new Date().toLocaleDateString('ko-KR')} 일기 #${todayDiariesCount + 1}`,
         content: text.trim(),
         entry_date: getTodayDateString(),
       };
 
-      await createDiary(diaryData);
+      const savedDiary = await createDiary(diaryData);
       
       toast({
         title: "일기가 저장되었습니다!",
@@ -132,7 +133,13 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
       });
 
       localStorage.removeItem("journalDraft");
-      setTodayDiaryExists(true);
+      
+      // 오늘 일기 목록 업데이트
+      const updatedCount = await getTodayDiariesCount();
+      setTodayDiariesCount(updatedCount);
+      const updatedDiaries = await getDiariesByDate(getTodayDateString());
+      setTodayDiaries(updatedDiaries);
+      
       return true;
     } catch (error) {
       console.error('일기 저장 오류:', error);
@@ -158,10 +165,8 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
       return;
     }
 
-    if (!todayDiaryExists) {
-      const saved = await handleSaveDiary();
-      if (!saved) return;
-    }
+    const saved = await handleSaveDiary();
+    if (!saved) return;
     
     onAnalyze(text);
   };
@@ -177,16 +182,18 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
 
   // 초기화 및 자동 저장
   useEffect(() => {
-    const checkTodayDiary = async () => {
+    const checkTodayDiaries = async () => {
       try {
-        const exists = await checkTodayDiaryExists();
-        setTodayDiaryExists(exists);
+        const count = await getTodayDiariesCount();
+        setTodayDiariesCount(count);
+        const diaries = await getDiariesByDate(new Date().toLocaleDateString('ko-KR'));
+        setTodayDiaries(diaries);
       } catch (error) {
         console.error('오늘 일기 확인 오류:', error);
       }
     };
 
-    checkTodayDiary();
+    checkTodayDiaries();
 
     const savedEntry = localStorage.getItem("journalDraft");
     if (savedEntry) {
@@ -223,30 +230,90 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
     };
   }, [text]);
 
+  // 주제 추천 함수들
+  const handleGetTopicRecommendation = () => {
+    const topics = getMultipleTopics(3);
+    setRecommendedTopics(topics);
+    setShowTopicRecommendation(true);
+  };
+
+  const handleSelectTopic = (topic: string) => {
+    setSelectedTopic(topic);
+    setText(prev => prev + (prev ? '\n\n' : '') + topic + '\n\n');
+    setShowTopicRecommendation(false);
+    setRecommendedTopics([]);
+    
+    // 텍스트 영역에 포커스
+    if (textareaRef.current) {
+      textareaRef.current.focus();
+    }
+  };
+
+  const handleGetRandomTopic = () => {
+    const topic = getRandomTopic();
+    setSelectedTopic(topic);
+    setText(prev => prev + (prev ? '\n\n' : '') + topic + '\n\n');
+    
+    if (textareaRef.current) {
+      textareaRef.current.focus();
+    }
+  };
+
+  const handleGetTimeBasedTopic = () => {
+    const topic = getTimeBasedTopic();
+    setSelectedTopic(topic);
+    setText(prev => prev + (prev ? '\n\n' : '') + topic + '\n\n');
+    
+    if (textareaRef.current) {
+      textareaRef.current.focus();
+    }
+  };
+
   const currentStepData = steps[currentStep];
   const progress = getProgress();
 
-  if (todayDiaryExists) {
-    return (
-      <Card className="bg-yellow-50 border-yellow-200">
-        <CardContent className="pt-6">
-          <div className="text-center space-y-4">
-            <div className="text-yellow-600">
-              <Clock className="h-12 w-12 mx-auto mb-2" />
-              <h3 className="text-lg font-semibold">오늘 일기를 이미 작성하셨습니다</h3>
-              <p className="text-sm mt-2">
-                하루에 하나의 일기만 작성할 수 있습니다.<br />
-                작성된 일기는 캘린더에서 확인하실 수 있습니다.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <div className="space-y-6">
+      {/* 오늘 작성한 일기들 (있는 경우) */}
+      {todayDiaries.length > 0 && (
+        <Card className="bg-blue-50 border-blue-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-blue-700">
+              <BookOpen className="h-5 w-5" />
+              오늘 작성한 일기 ({todayDiaries.length}개)
+            </CardTitle>
+            <CardDescription>
+              오늘 이미 작성하신 일기들을 확인하세요
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {todayDiaries.map((diary, index) => (
+                <div key={diary.id} className="bg-white p-3 rounded-lg border border-blue-100">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-medium text-blue-900">{diary.title}</h4>
+                    <span className="text-xs text-blue-600">
+                      {format(new Date(diary.created_at), 'HH:mm', { locale: ko })}
+                    </span>
+                  </div>
+                  <p className="text-sm text-gray-600 line-clamp-2">
+                    {diary.content.length > 100 
+                      ? diary.content.substring(0, 100) + "..." 
+                      : diary.content
+                    }
+                  </p>
+                  <div className="flex justify-between items-center mt-2">
+                    <span className="text-xs text-gray-500">
+                      {diary.content.length}자
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* 환영 메시지 */}
       <Card className="bg-gradient-to-r from-mindmirror-light-blue/20 to-mindmirror-beige border-mindmirror-light-blue/30">
         <CardHeader className="pb-4">
@@ -254,10 +321,13 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
             <div>
               <CardTitle className="flex items-center gap-2 text-mindmirror-navy">
                 <Heart className="h-5 w-5 text-red-400" />
-                {user ? `${user.email?.split('@')[0]}님의 오늘` : "오늘의 일기"}
+                {user ? `${user.email?.split('@')[0]}님의 ${todayDiaries.length > 0 ? '새로운 ' : '오늘'}일기` : "오늘의 일기"}
               </CardTitle>
               <CardDescription className="mt-1">
-                하루를 돌아보며 감정을 기록하고 AI의 따뜻한 분석을 받아보세요
+                {todayDiaries.length > 0 
+                  ? "또 다른 하루의 순간을 기록해보세요"
+                  : "하루를 돌아보며 감정을 기록하고 AI의 따뜻한 분석을 받아보세요"
+                }
               </CardDescription>
             </div>
             <div className="text-right">
@@ -271,6 +341,81 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
             </div>
           </div>
         </CardHeader>
+      </Card>
+
+      {/* 주제 추천 섹션 */}
+      <Card className="bg-gradient-to-r from-yellow-50 to-orange-50 border-yellow-200">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-orange-700">
+            <Lightbulb className="h-5 w-5" />
+            무엇을 써야 할지 고민이세요?
+          </CardTitle>
+          <CardDescription>
+            AI가 추천하는 성찰 주제로 일기를 시작해보세요
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-2 mb-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleGetTopicRecommendation}
+              className="bg-white hover:bg-yellow-50"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              주제 추천받기
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleGetRandomTopic}
+              className="bg-white hover:bg-yellow-50"
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              랜덤 주제
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleGetTimeBasedTopic}
+              className="bg-white hover:bg-yellow-50"
+            >
+              <Clock className="h-4 w-4 mr-2" />
+              지금 시간에 맞는 주제
+            </Button>
+          </div>
+
+          {/* 추천 주제 목록 */}
+          {showTopicRecommendation && recommendedTopics.length > 0 && (
+            <div className="space-y-3 p-4 bg-white rounded-lg border border-yellow-200">
+              <h4 className="font-medium text-orange-800">추천 주제를 선택해보세요:</h4>
+              {recommendedTopics.map((topicData, index) => (
+                <div
+                  key={index}
+                  className="p-3 bg-yellow-50 rounded-lg cursor-pointer hover:bg-yellow-100 transition-colors border border-yellow-100"
+                  onClick={() => handleSelectTopic(topicData.topic)}
+                >
+                  <div className="flex items-start justify-between">
+                    <p className="text-sm font-medium text-orange-900 flex-1">
+                      {topicData.topic}
+                    </p>
+                    <Badge variant="secondary" className="ml-2 text-xs bg-orange-100 text-orange-700">
+                      {topicData.category}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowTopicRecommendation(false)}
+                className="w-full"
+              >
+                닫기
+              </Button>
+            </div>
+          )}
+        </CardContent>
       </Card>
 
       {/* 단계별 가이드 */}

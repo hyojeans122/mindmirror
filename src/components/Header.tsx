@@ -29,9 +29,11 @@ const Header = () => {
       <div className="max-w-6xl mx-auto">
         <div className="flex items-center justify-between">
           <Link to="/" className="group flex items-center gap-3">
-            <div className="w-6 h-6 bg-mindmirror-primary rounded-full flex items-center justify-center">
-              <span className="text-white font-medium text-xs">M</span>
-            </div>
+            <img 
+              src="/mindmirror-icon.svg" 
+              alt="MindMirror" 
+              className="w-8 h-8 transition-opacity duration-200 group-hover:opacity-80"
+            />
             <h1 className="text-lg font-normal text-mindmirror-text tracking-normal group-hover:text-mindmirror-accent transition-colors duration-200">
               MindMirror
             </h1>

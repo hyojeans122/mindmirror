@@ -2,6 +2,7 @@ import { useState } from "react";
 import Layout from "@/components/Layout";
 import SimpleJournalEntry from "@/components/SimpleJournalEntry";
 import AIAnalysis, { AIAnalysisResult } from "@/components/AIAnalysis";
+import LoadingOverlay from "@/components/LoadingOverlay";
 import { analyzeJournal } from "@/services/aiService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
@@ -16,24 +17,39 @@ const Index = () => {
   const [view, setView] = useState<'journal' | 'analysis'>('journal');
   const [analysisResult, setAnalysisResult] = useState<AIAnalysisResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [currentDiaryId, setCurrentDiaryId] = useState<string | undefined>(undefined); // 현재 분석 중인 일기 ID
 
-  const handleAnalyzeJournal = async (text: string) => {
+  const handleAnalyzeJournal = async (text: string, diaryId?: string) => {
+    console.log('🤖 handleAnalyzeJournal 시작, text length:', text.length, 'diaryId:', diaryId); // 디버깅용
     setIsLoading(true);
     
     try {
-      const { result } = await analyzeJournal(text);
+      console.log('🔄 AI 분석 요청 중...'); // 디버깅용
+      const result = await analyzeJournal(text, diaryId, user?.id);
+      console.log('✅ AI 분석 완료, 결과:', result); // 디버깅용
       setAnalysisResult(result);
+      setCurrentDiaryId(diaryId); // 일기 ID 저장
+      console.log('📄 view를 analysis로 변경하기 전 - 현재 view:', view); // 디버깅용
       setView('analysis');
+      console.log('📄 view를 analysis로 변경 완료'); // 디버깅용
     } catch (error) {
-      console.error("Error analyzing journal:", error);
+      console.error("❌ AI 분석 에러:", error);
       // In a real app, you would display an error toast here
     } finally {
       setIsLoading(false);
+      console.log('🔄 로딩 상태 false로 변경'); // 디버깅용
     }
   };
 
   const handleBackToJournal = () => {
     setView('journal');
+    setCurrentDiaryId(undefined); // 일기 ID 초기화
+  };
+
+  const handleDiaryCreated = () => {
+    // 일기가 생성되었을 때의 처리 (현재는 로그만 출력)
+    console.log('새 일기가 생성되었습니다!');
+    // 향후 캘린더 업데이트 등의 로직을 여기에 추가할 수 있음
   };
 
   // 비로그인 사용자를 위한 랜딩 페이지
@@ -44,10 +60,10 @@ const Index = () => {
           {/* 메인 헤딩 */}
           <div className="space-y-8">
             <h1 className="text-4xl md:text-5xl font-light text-mindmirror-text leading-tight">
-              오늘의 마음을 기록해보세요
+              기록할수록 선명해집니다
             </h1>
             <p className="text-base text-mindmirror-text-light max-w-xl mx-auto leading-relaxed font-light">
-              지금 이 순간의 생각과 감정을 자유롭게 써내려가며 내면을 들여다보는 시간을 가져보세요
+              나를 이해하는 시간을 가져보세요
             </p>
           </div>
           
@@ -60,9 +76,6 @@ const Index = () => {
               시작하기
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <p className="text-sm text-mindmirror-text-light font-light">
-              무료로 시작하고 언제든 멈출 수 있어요
-            </p>
           </div>
           
           {/* 기능 미리보기 */}
@@ -73,7 +86,7 @@ const Index = () => {
                 날짜별 기록 관리
               </h3>
               <p className="text-sm text-mindmirror-text-light font-light leading-relaxed">
-                캘린더를 통해 과거의 기록을 쉽게 찾아보고 감정의 변화를 추적해보세요
+                캘린더로 감정 기록을 쉽게 찾고 흐름을 추적하세요
               </p>
             </div>
             
@@ -83,7 +96,7 @@ const Index = () => {
                 AI 감정 분석
               </h3>
               <p className="text-sm text-mindmirror-text-light font-light leading-relaxed">
-                작성한 일기를 바탕으로 감정 상태를 분석하고 개인화된 인사이트를 제공합니다
+                내용을 분석해 감정 상태와 인사이트를 제공합니다
               </p>
             </div>
           </div>
@@ -96,29 +109,24 @@ const Index = () => {
   return (
     <Layout>
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-16">
-          <h1 className="text-3xl font-light text-mindmirror-text mb-6">
-            오늘의 마음을 기록해보세요
-          </h1>
-          <p className="text-base text-mindmirror-text-light font-light max-w-xl mx-auto leading-relaxed">
-            지금 이 순간의 생각과 감정을 자유롭게 써내려가며 내면을 들여다보는 시간을 가져보세요
-          </p>
-        </div>
-        
         {view === 'journal' ? (
           <SimpleJournalEntry 
             onAnalyze={handleAnalyzeJournal} 
-            isLoading={isLoading}
+            isLoading={false}
+            onDiaryCreated={handleDiaryCreated}
           />
         ) : (
           <AIAnalysis 
             result={analysisResult} 
             onBack={handleBackToJournal}
-            isLoading={isLoading}
-            aiAnalysisId={undefined}
+            isLoading={false}
+            aiAnalysisId={currentDiaryId}
           />
         )}
       </div>
+      
+      {/* 전역 로딩 오버레이 */}
+      <LoadingOverlay isVisible={isLoading} message="AI 분석 중입니다..." />
     </Layout>
   );
 };

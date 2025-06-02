@@ -18,14 +18,14 @@ export interface PasswordStrengthResult {
   };
 }
 
-// 비밀번호 강도 검증 함수
+// 비밀번호 강도 검증 함수 - 요구사항을 낮춘 버전
 export const validatePasswordStrength = (password: string): PasswordStrengthResult => {
   const feedback: string[] = [];
   let score = 0;
   
-  // 기본 요구사항 체크
+  // 기본 요구사항 체크 (요구사항 완화)
   const requirements = {
-    minLength: password.length >= 8,
+    minLength: password.length >= 8, // 8자 이상 필수
     hasUppercase: /[A-Z]/.test(password),
     hasLowercase: /[a-z]/.test(password),
     hasNumbers: /\d/.test(password),
@@ -33,48 +33,44 @@ export const validatePasswordStrength = (password: string): PasswordStrengthResu
     noCommonPatterns: !isCommonPassword(password),
   };
 
-  // 점수 계산 및 피드백 생성
+  // 점수 계산 및 피드백 생성 (점수 기준 완화)
   if (requirements.minLength) {
-    score += 20;
+    score += 40; // 점수 증가
   } else {
     feedback.push("비밀번호는 최소 8자 이상이어야 합니다.");
   }
 
   if (requirements.hasUppercase) {
-    score += 15;
-  } else {
-    feedback.push("대문자를 포함해야 합니다.");
+    score += 15; // 선택사항으로 변경
   }
 
   if (requirements.hasLowercase) {
-    score += 15;
+    score += 25; // 점수 증가
   } else {
     feedback.push("소문자를 포함해야 합니다.");
   }
 
   if (requirements.hasNumbers) {
-    score += 15;
+    score += 25; // 점수 증가
   } else {
     feedback.push("숫자를 포함해야 합니다.");
   }
 
   if (requirements.hasSpecialChars) {
-    score += 15;
-  } else {
-    feedback.push("특수문자(!@#$%^&* 등)를 포함해야 합니다.");
+    score += 10; // 특수문자는 선택사항
   }
 
   if (requirements.noCommonPatterns) {
-    score += 20;
+    score += 5;
   } else {
-    feedback.push("너무 일반적인 비밀번호입니다. 더 복잡한 비밀번호를 사용해주세요.");
+    feedback.push("너무 일반적인 비밀번호입니다.");
   }
 
   // 추가 보너스 점수
-  if (password.length >= 12) score += 5;
-  if (password.length >= 16) score += 5;
+  if (password.length >= 12) score += 10; // 12자 이상은 추가 보너스
 
-  const isValid = score >= 70 && Object.values(requirements).every(req => req);
+  // 검증 기준 완화: 점수 60 이상이고 필수 조건(길이, 소문자, 숫자) 만족하면 통과
+  const isValid = score >= 60 && requirements.minLength && requirements.hasLowercase && requirements.hasNumbers;
 
   return {
     isValid,
@@ -276,10 +272,10 @@ export class SessionManager {
 
 // 보안 헤더 설정 (CSP 등)
 export const setSecurityHeaders = (): void => {
-  // Content Security Policy 설정
+  // Content Security Policy 설정 - OpenAI API 도메인 추가
   const meta = document.createElement('meta');
   meta.httpEquiv = 'Content-Security-Policy';
-  meta.content = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://auvlucrqmglxjuvagsvw.supabase.co wss://auvlucrqmglxjuvagsvw.supabase.co;";
+  meta.content = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:; connect-src 'self' https://auvlucrqmglxjuvagsvw.supabase.co wss://auvlucrqmglxjuvagsvw.supabase.co https://api.openai.com;";
   document.head.appendChild(meta);
   
   // X-Frame-Options (클릭재킹 방지)
