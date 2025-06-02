@@ -79,7 +79,7 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
   // 단계 진행 처리
   useEffect(() => {
     const progress = getProgress();
-    
+
     if (progress >= 100 && currentStep < steps.length - 1) {
       const timer = setTimeout(() => {
         setCurrentStep(prev => prev + 1);
@@ -88,9 +88,9 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
         // 동기부여 메시지 자동 숨김
         setTimeout(() => setShowMotivation(false), 3000);
       }, 1000);
-      
+
       return () => clearTimeout(timer);
-    }
+      }
   }, [text, currentStep]);
 
   // AI 분석 가능 여부
@@ -297,8 +297,8 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
               <span className="text-gray-600">작성 진행률</span>
               <span className="font-medium text-mindmirror-navy">
                 {Math.round(progress)}%
-              </span>
-            </div>
+          </span>
+        </div>
             <Progress 
               value={progress} 
               className="h-2"
@@ -308,9 +308,9 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
                 ? `${currentStepData.minLength - text.length}자 더 작성하면 다음 단계로 진행됩니다`
                 : "✅ 이 단계를 완료했어요! 계속 작성해보세요"
               }
-            </p>
-          </div>
-
+        </p>
+      </div>
+      
           {/* 동기부여 메시지 */}
           {showMotivation && (
             <div className="bg-green-50 border border-green-200 rounded-lg p-3 animate-fade-in">
@@ -322,8 +322,8 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
 
           {/* 일기 작성 영역 */}
           <div className="space-y-3">
-            <Textarea
-              ref={textareaRef}
+        <Textarea
+          ref={textareaRef}
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={currentStepData.placeholder}
@@ -338,11 +338,11 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
                 {text.split(' ').filter(word => word.length > 0).length}개 단어
               </span>
             </div>
-          </div>
-
+      </div>
+      
           {/* 액션 버튼들 */}
           <div className="flex gap-3 pt-2">
-            <Button
+        <Button 
               onClick={handleAnalyze}
               disabled={!canAnalyze || isLoading || isSaving}
               className="flex-1 bg-mindmirror-blue hover:bg-mindmirror-navy"
@@ -364,19 +364,19 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
                   {canAnalyze && <Star className="ml-2 h-4 w-4 text-yellow-400" />}
                 </>
               )}
-            </Button>
-            
+        </Button>
+        
             {text.length > 0 && (
-              <Button
+        <Button 
                 variant="outline"
                 onClick={handleTempSave}
                 className="border-mindmirror-light-blue text-mindmirror-navy hover:bg-mindmirror-light-blue/10"
-              >
+        >
                 <Clock className="mr-2 h-4 w-4" />
                 임시 저장
-              </Button>
+        </Button>
             )}
-          </div>
+      </div>
 
           {/* 도움말 */}
           {!canAnalyze && (
@@ -384,9 +384,9 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
               <p className="text-sm text-blue-700">
                 💡 <strong>팁:</strong> 최소 100자 이상 작성하시면 AI가 더 정확한 감정 분석을 제공할 수 있어요. 
                 솔직하고 자세하게 적을수록 더 좋은 인사이트를 받을 수 있습니다.
-              </p>
-            </div>
-          )}
+          </p>
+        </div>
+      )}
         </CardContent>
       </Card>
 

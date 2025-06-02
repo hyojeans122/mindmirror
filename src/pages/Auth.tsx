@@ -3,8 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2, AlertCircle, CheckCircle, XCircle, Shield } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle, XCircle, Shield, Mail, Lock, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { signUp, signIn, signInWithGoogle } from "@/services/auth";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,10 +11,10 @@ import Layout from "@/components/Layout";
 import { testConnection } from "@/utils/debug";
 import { validatePasswordStrength, type PasswordStrengthResult } from "@/utils/security";
 
-// 인증 페이지 - 실제 Supabase Auth를 사용한 회원가입/로그인
+// MindMirror 스타일 인증 페이지 - 실제 Supabase Auth를 사용한 회원가입/로그인
 // 보안 강화: 비밀번호 강도 검증 UI 추가
 // Difficulty: Mid
-// Learning Keywords: React Router, 폼 처리, 인증 UI/UX, 에러 핸들링, 비밀번호 보안
+// Learning Keywords: React Router, 폼 처리, 인증 UI/UX, 에러 핸들링, 비밀번호 보안, MindMirror Design
 
 const Auth = () => {
   const [email, setEmail] = useState("");
@@ -167,11 +166,11 @@ const Auth = () => {
     };
 
     return (
-      <div className="space-y-2 p-3 bg-gray-50 rounded-lg border">
+      <div className="space-y-2 p-3 bg-mindmirror-secondary/50 rounded-lg border border-mindmirror-border/30">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
             <Shield size={16} className={getScoreColor(passwordStrength.score)} />
-            <span className="text-sm font-medium">비밀번호 강도</span>
+            <span className="text-sm font-medium text-mindmirror-text">비밀번호 강도</span>
           </div>
           <span className={`text-sm font-bold ${getScoreColor(passwordStrength.score)}`}>
             {getScoreText(passwordStrength.score)} ({passwordStrength.score}/100)
@@ -179,7 +178,7 @@ const Auth = () => {
         </div>
         
         {/* 진행 바 */}
-        <div className="w-full bg-gray-200 rounded-full h-2">
+        <div className="w-full bg-mindmirror-border/30 rounded-full h-2">
           <div 
             className={`h-2 rounded-full transition-all duration-300 ${
               passwordStrength.score < 30 ? 'bg-red-500' :
@@ -232,143 +231,147 @@ const Auth = () => {
   };
 
   return (
-    <Layout showNavigation={false} className="flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1 text-center">
-            <CardTitle className="text-2xl font-bold">
-              {isSignUp ? "회원가입" : "로그인"}
-            </CardTitle>
-            <CardDescription>
-              {isSignUp ? "새로운 계정을 만들어 하루를 기록하세요" : "기존 계정으로 로그인하세요"}
-            </CardDescription>
-          </CardHeader>
-          
-          <CardContent className="space-y-4">
-            {error && (
-              <div className="flex items-start space-x-3 p-4 text-red-700 bg-red-50 border border-red-200 rounded-lg">
-                <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium leading-relaxed">{error}</p>
-                </div>
-              </div>
-            )}
+    <Layout className="flex items-center justify-center min-h-screen py-12">
+      <div className="w-full max-w-md space-y-8">
+        {/* 브랜딩 헤더 */}
+        <div className="text-center space-y-2">
+          <h1 className="text-3xl font-bold text-mindmirror-primary">MindMirror</h1>
+          <p className="text-mindmirror-text-light">마음을 들여다보는 시간</p>
+        </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {isSignUp && (
-                <div className="space-y-2">
-                  <Label htmlFor="fullName">이름 *</Label>
+        {/* 메인 폼 카드 */}
+        <div className="mindmirror-card space-y-6">
+          <div className="text-center space-y-2">
+            <h2 className="text-2xl font-semibold text-mindmirror-text">
+              {isSignUp ? "회원가입" : "로그인"}
+            </h2>
+            <p className="text-mindmirror-text-light">
+              {isSignUp ? "계정을 만들어 시작해보세요" : "계정에 로그인하세요"}
+            </p>
+          </div>
+
+          {error && (
+            <div className="flex items-start space-x-3 p-4 text-red-700 bg-red-50 border border-red-200 rounded-lg">
+              <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-medium leading-relaxed">{error}</p>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {isSignUp && (
+              <div className="space-y-2">
+                <Label htmlFor="fullName" className="text-mindmirror-text">이름</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-mindmirror-text-light w-4 h-4" />
                   <Input
                     id="fullName"
                     type="text"
                     placeholder="홍길동"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
+                    className="pl-10 border-mindmirror-border/50 focus:border-mindmirror-primary"
                     required
                   />
                 </div>
-              )}
-              
-              <div className="space-y-2">
-                <Label htmlFor="email">이메일</Label>
+              </div>
+            )}
+            
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-mindmirror-text">이메일</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-mindmirror-text-light w-4 h-4" />
                 <Input
                   id="email"
                   type="email"
                   placeholder="name@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 border-mindmirror-border/50 focus:border-mindmirror-primary"
                   required
                 />
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="password">비밀번호</Label>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-mindmirror-text">비밀번호</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-mindmirror-text-light w-4 h-4" />
                 <Input
                   id="password"
                   type="password"
-                  placeholder={isSignUp ? "강력한 비밀번호를 입력해주세요" : ""}
+                  placeholder={isSignUp ? "강력한 비밀번호를 입력해주세요" : "비밀번호를 입력해주세요"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10 border-mindmirror-border/50 focus:border-mindmirror-primary"
                   required
                   minLength={isSignUp ? 8 : undefined}
                 />
-                
-                {/* 비밀번호 강도 표시 */}
-                <PasswordStrengthIndicator />
               </div>
               
-              <Button
-                type="submit"
-                className="w-full bg-mindmirror-blue hover:bg-mindmirror-navy"
-                disabled={isLoading || (isSignUp && (!fullName.trim() || (passwordStrength && !passwordStrength.isValid)))}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {isSignUp ? "가입 중..." : "로그인 중..."}
-                  </>
-                ) : (
-                  isSignUp ? "회원가입" : "로그인"
-                )}
-              </Button>
-            </form>
-            
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
-                  또는
-                </span>
-              </div>
+              {/* 비밀번호 강도 표시 */}
+              <PasswordStrengthIndicator />
             </div>
             
             <Button
-              variant="outline"
-              className="w-full relative"
-              onClick={handleGoogleSignIn}
-              disabled={true}
+              type="submit"
+              className="w-full mindmirror-btn"
+              disabled={isLoading || (isSignUp && (!fullName.trim() || (passwordStrength && !passwordStrength.isValid)))}
             >
-              <span className="flex items-center justify-center">
-                구글로 계속하기
-                <span className="ml-2 text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
-                  개발중
-                </span>
-              </span>
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {isSignUp ? "가입 중..." : "로그인 중..."}
+                </>
+              ) : (
+                isSignUp ? "회원가입" : "로그인"
+              )}
             </Button>
-          </CardContent>
+          </form>
           
-          <CardFooter className="flex flex-col space-y-3">
-            {/* 개발자 디버깅 버튼 - 프로덕션에서는 제거 예정 */}
-            {process.env.NODE_ENV === 'development' && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => testConnection()}
-                className="text-xs text-gray-500 hover:text-gray-700"
-              >
-                🔍 DB 연결 상태 확인 (콘솔 확인)
-              </Button>
-            )}
-            
-            <div className="text-center text-sm">
-              {isSignUp ? "이미 계정이 있으신가요?" : "계정이 없으신가요?"}{" "}
-              <button
-                type="button"
-                className="underline text-blue-600 hover:text-blue-800"
-                onClick={() => {
-                  setIsSignUp(!isSignUp);
-                  setError("");
-                  setPassword("");
-                  setFullName("");
-                }}
-                disabled={isLoading}
-              >
-                {isSignUp ? "로그인" : "회원가입"}
-              </button>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-mindmirror-border/30" />
             </div>
-          </CardFooter>
-        </Card>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-card px-2 text-mindmirror-text-light">
+                또는
+              </span>
+            </div>
+          </div>
+          
+          <Button
+            variant="outline"
+            className="w-full mindmirror-btn-secondary relative opacity-50 cursor-not-allowed"
+            disabled={true}
+            style={{ display: 'none' }}
+          >
+            <span className="flex items-center justify-center">
+              Google로 계속하기
+              <span className="ml-2 text-xs bg-mindmirror-secondary text-mindmirror-text-light px-2 py-1 rounded">
+                개발중
+              </span>
+            </span>
+          </Button>
+
+          <div className="text-center">
+            <button
+              type="button"
+              className="text-sm text-mindmirror-text-light hover:text-mindmirror-primary transition-colors"
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setError("");
+                setPassword("");
+                setFullName("");
+              }}
+              disabled={isLoading}
+            >
+              {isSignUp ? "계정이 있으신가요? 로그인" : "계정이 없으신가요? 회원가입"}
+            </button>
+          </div>
+        </div>
+      </div>
     </Layout>
   );
 };

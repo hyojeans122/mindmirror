@@ -1,8 +1,10 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronDown, ChevronUp, MessageCircle, Lightbulb, Heart, Target } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { ChevronDown, ChevronUp, MessageCircle, Lightbulb, Heart, Target, Save, Edit3 } from "lucide-react";
+import { saveReflectionAnswer, getReflectionAnswers, ReflectionAnswer } from "../services/reflectionService";
 
 interface ReflectionQuestion {
   question: string;
@@ -12,12 +14,49 @@ interface ReflectionQuestion {
 interface ReflectionQuestionsProps {
   questions: string[];
   emotions: Array<{ name: string; description: string }>;
+  aiAnalysisId?: string; // AI 분석 ID 추가
   className?: string;
 }
 
-const ReflectionQuestions = ({ questions, emotions, className = "" }: ReflectionQuestionsProps) => {
+const ReflectionQuestions = ({ questions, emotions, aiAnalysisId, className = "" }: ReflectionQuestionsProps) => {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(0);
   const [answeredQuestions, setAnsweredQuestions] = useState<Set<number>>(new Set());
+  const [answers, setAnswers] = useState<{ [key: number]: string }>({});
+  const [savedAnswers, setSavedAnswers] = useState<{ [key: number]: ReflectionAnswer }>({});
+  const [savingStates, setSavingStates] = useState<{ [key: number]: boolean }>({});
+
+  // 컴포넌트 마운트 시 기존 답변 불러오기
+  useEffect(() => {
+    if (aiAnalysisId) {
+      loadExistingAnswers();
+    }
+  }, [aiAnalysisId]);
+
+  // 기존 답변 불러오기 함수
+  const loadExistingAnswers = async () => {
+    if (!aiAnalysisId) return;
+    
+    try {
+      const existingAnswers = await getReflectionAnswers(aiAnalysisId);
+      const answersMap: { [key: number]: ReflectionAnswer } = {};
+      const answersTextMap: { [key: number]: string } = {};
+      const answeredSet = new Set<number>();
+
+      existingAnswers.forEach(answer => {
+        answersMap[answer.question_index] = answer;
+        if (answer.answer_text) {
+          answersTextMap[answer.question_index] = answer.answer_text;
+          answeredSet.add(answer.question_index);
+        }
+      });
+
+      setSavedAnswers(answersMap);
+      setAnswers(answersTextMap);
+      setAnsweredQuestions(answeredSet);
+    } catch (error) {
+      console.error('기존 답변 불러오기 실패:', error);
+    }
+  };
 
   // 질문을 카테고리별로 분류
   const categorizeQuestions = (questions: string[]): ReflectionQuestion[] => {
@@ -82,14 +121,51 @@ const ReflectionQuestions = ({ questions, emotions, className = "" }: Reflection
     setExpandedIndex(expandedIndex === index ? null : index);
   };
 
-  const markAsAnswered = (index: number) => {
-    const newAnswered = new Set(answeredQuestions);
-    if (newAnswered.has(index)) {
-      newAnswered.delete(index);
-    } else {
-      newAnswered.add(index);
+  // 답변 텍스트 변경 핸들러
+  const handleAnswerChange = (index: number, value: string) => {
+    setAnswers(prev => ({
+      ...prev,
+      [index]: value
+    }));
+  };
+
+  // 답변 저장 함수
+  const saveAnswer = async (index: number) => {
+    if (!aiAnalysisId || !answers[index]?.trim()) return;
+
+    setSavingStates(prev => ({ ...prev, [index]: true }));
+
+    try {
+      const question = categorizedQuestions[index];
+      const savedAnswer = await saveReflectionAnswer(
+        aiAnalysisId,
+        index,
+        question.question,
+        answers[index].trim(),
+        question.category
+      );
+
+      if (savedAnswer) {
+        setSavedAnswers(prev => ({ ...prev, [index]: savedAnswer }));
+        setAnsweredQuestions(prev => new Set([...prev, index]));
+      }
+    } catch (error) {
+      console.error('답변 저장 실패:', error);
+    } finally {
+      setSavingStates(prev => ({ ...prev, [index]: false }));
     }
-    setAnsweredQuestions(newAnswered);
+  };
+
+  // 기존 답변 수정 모드 토글
+  const toggleEditMode = (index: number) => {
+    if (answeredQuestions.has(index)) {
+      // 수정 모드: 답변됨 상태 해제
+      setAnsweredQuestions(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(index);
+        return newSet;
+      });
+    }
   };
 
   if (!questions || questions.length === 0) {
@@ -177,17 +253,53 @@ const ReflectionQuestions = ({ questions, emotions, className = "" }: Reflection
                       )}
                     </ul>
                   </div>
-                  
-                  <div className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant={answeredQuestions.has(index) ? "default" : "outline"}
-                      onClick={() => markAsAnswered(index)}
-                      className="text-xs"
-                    >
-                      {answeredQuestions.has(index) ? "답변 완료 ✓" : "답변했어요"}
-                    </Button>
-                  </div>
+
+                  {/* 답변 입력 영역 */}
+                  {aiAnalysisId && (
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-sm font-medium text-gray-700 mb-2 block">
+                          💬 나의 답변:
+                        </label>
+                        <Textarea
+                          value={answers[index] || ''}
+                          onChange={(e) => handleAnswerChange(index, e.target.value)}
+                          placeholder="이 질문에 대한 당신의 생각을 자유롭게 적어보세요..."
+                          className="min-h-[100px] resize-none"
+                          disabled={answeredQuestions.has(index)}
+                        />
+                      </div>
+                      
+                      <div className="flex gap-2">
+                        {!answeredQuestions.has(index) ? (
+                          <Button
+                            size="sm"
+                            onClick={() => saveAnswer(index)}
+                            disabled={!answers[index]?.trim() || savingStates[index]}
+                            className="text-xs"
+                          >
+                            <Save className="w-3 h-3 mr-1" />
+                            {savingStates[index] ? '저장 중...' : '답변 저장'}
+                          </Button>
+                        ) : (
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => toggleEditMode(index)}
+                              className="text-xs"
+                            >
+                              <Edit3 className="w-3 h-3 mr-1" />
+                              수정하기
+                            </Button>
+                            <Badge variant="default" className="bg-green-100 text-green-800 text-xs px-2 py-1">
+                              ✓ 저장됨
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

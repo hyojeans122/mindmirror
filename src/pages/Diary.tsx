@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BookOpen, Calendar, ChevronRight, Search, Filter, Plus, Sparkles, Brain } from "lucide-react";
+import { BookOpen, Calendar, ChevronRight, Search, Filter, Plus, Sparkles, Brain, FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Layout from "@/components/Layout";
@@ -16,11 +16,17 @@ import { Link } from "react-router-dom";
 import type { Database } from '@/integrations/supabase/types';
 import { analyzeJournal } from '@/services/aiService';
 import AIAnalysis, { AIAnalysisResult } from '@/components/AIAnalysis';
+import { getAIAnalysisByDiaryId } from '@/services/aiAnalysisService';
 
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
+// 확장된 일기 타입 (is_analyzed 필드 포함)
+interface ExtendedDiaryRow extends DiaryRow {
+  is_analyzed?: boolean;
+}
+
 const Diary = () => {
-  const [diaries, setDiaries] = useState<DiaryRow[]>([]);
+  const [diaries, setDiaries] = useState<ExtendedDiaryRow[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("newest");
@@ -29,6 +35,7 @@ const Diary = () => {
   const [analyzingDiary, setAnalyzingDiary] = useState<string | null>(null);
   const [analysisResult, setAnalysisResult] = useState<AIAnalysisResult | null>(null);
   const [showAnalysis, setShowAnalysis] = useState<boolean>(false);
+  const [currentAnalysisId, setCurrentAnalysisId] = useState<string | null>(null);
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -43,10 +50,16 @@ const Diary = () => {
       const offset = (page - 1) * ITEMS_PER_PAGE;
       const newDiaries = await getDiaries(ITEMS_PER_PAGE, offset);
       
+      // 데이터베이스에서 받은 실제 is_analyzed 값을 사용
+      const extendedDiaries: ExtendedDiaryRow[] = newDiaries.map(diary => ({
+        ...diary,
+        is_analyzed: diary.is_analyzed || false // 실제 DB 값 사용
+      }));
+      
       if (reset) {
-        setDiaries(newDiaries);
+        setDiaries(extendedDiaries);
       } else {
-        setDiaries(prev => [...prev, ...newDiaries]);
+        setDiaries(prev => [...prev, ...extendedDiaries]);
       }
       
       setHasMore(newDiaries.length === ITEMS_PER_PAGE);
@@ -99,16 +112,25 @@ const Diary = () => {
   };
 
   // AI 분석 실행
-  const handleAnalyzeDiary = async (diary: DiaryRow) => {
+  const handleAnalyzeDiary = async (diary: ExtendedDiaryRow) => {
     setAnalyzingDiary(diary.id);
     try {
-      const result = await analyzeJournal(diary.content);
+      // 사용자 ID와 일기 ID를 함께 전달하여 데이터베이스에 저장
+      const { result, analysisId } = await analyzeJournal(diary.content, diary.id, user?.id);
       setAnalysisResult(result);
+      setCurrentAnalysisId(analysisId || null);
       setShowAnalysis(true);
+      
+      // 일기 목록에서 해당 일기의 is_analyzed 상태 업데이트
+      setDiaries(prevDiaries => 
+        prevDiaries.map(d => 
+          d.id === diary.id ? { ...d, is_analyzed: true } : d
+        )
+      );
       
       toast({
         title: "AI 분석 완료! 🧠",
-        description: "일기에 대한 감정 분석과 성찰 질문이 생성되었습니다.",
+        description: "일기에 대한 감정 분석과 성찰 질문이 생성되고 저장되었습니다.",
       });
     } catch (error) {
       console.error('AI 분석 오류:', error);
@@ -119,6 +141,33 @@ const Diary = () => {
       });
     } finally {
       setAnalyzingDiary(null);
+    }
+  };
+
+  // 저장된 AI 분석 결과 조회
+  const handleViewAnalysis = async (diary: ExtendedDiaryRow) => {
+    if (!diary.is_analyzed) return;
+    
+    try {
+      const savedAnalysisData = await getAIAnalysisByDiaryId(diary.id);
+      if (savedAnalysisData) {
+        setAnalysisResult(savedAnalysisData.result);
+        setCurrentAnalysisId(savedAnalysisData.analysisId);
+        setShowAnalysis(true);
+      } else {
+        toast({
+          title: "분석 결과를 찾을 수 없습니다",
+          description: "저장된 AI 분석 결과가 없습니다.",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      console.error('저장된 AI 분석 조회 오류:', error);
+      toast({
+        title: "분석 결과 조회 실패",
+        description: "저장된 분석 결과를 불러올 수 없습니다.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -236,7 +285,7 @@ const Diary = () => {
         ) : (
           <div className="space-y-4">
             {sortedDiaries.map((diary) => (
-              <Card key={diary.id} className="hover:shadow-md transition-shadow cursor-pointer">
+              <Card key={diary.id} className="hover:shadow-md transition-shadow">
                 <CardHeader>
                   <div className="flex justify-between items-start">
                     <div>
@@ -254,7 +303,6 @@ const Diary = () => {
                           AI 분석 완료
                         </Badge>
                       )}
-                      <ChevronRight className="h-4 w-4 text-gray-400" />
                     </div>
                   </div>
                 </CardHeader>
@@ -267,7 +315,7 @@ const Diary = () => {
                       {format(new Date(diary.created_at), "HH:mm에 작성", { locale: ko })}
                     </span>
                     <div className="flex gap-2">
-                      {!diary.is_analyzed && (
+                      {!diary.is_analyzed ? (
                         <Button 
                           variant="outline" 
                           size="sm" 
@@ -290,11 +338,20 @@ const Diary = () => {
                             </>
                           )}
                         </Button>
+                      ) : (
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleViewAnalysis(diary);
+                          }}
+                          className="text-green-700 border-green-700 hover:bg-green-700 hover:text-white"
+                        >
+                          <FileText className="mr-1 h-3 w-3" />
+                          분석 보기
+                        </Button>
                       )}
-                      <Button variant="ghost" size="sm" className="text-mindmirror-navy">
-                        자세히 보기
-                        <ChevronRight className="ml-1 h-3 w-3" />
-                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -371,6 +428,7 @@ const Diary = () => {
                    result={analysisResult} 
                    onBack={() => setShowAnalysis(false)}
                    isLoading={false}
+                   aiAnalysisId={currentAnalysisId || undefined}
                  />
               </div>
             </div>

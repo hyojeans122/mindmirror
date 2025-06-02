@@ -14,6 +14,8 @@ import Diary from "./pages/Diary";
 import Privacy from "./pages/Privacy";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
+import EmotionDashboard from "./pages/EmotionDashboard";
+import EmotionTrend from "./pages/EmotionTrend";
 
 const queryClient = new QueryClient();
 
@@ -38,28 +40,30 @@ const App = () => {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/auth" element={<Auth />} />
-            <Route path="/calendar" element={<Calendar />} />
+  <QueryClientProvider client={queryClient}>
+    <AuthProvider>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/calendar" element={<Calendar />} />
             <Route path="/diary" element={<Diary />} />
-            <Route path="/profile" element={<Profile />} />
+          <Route path="/dashboard" element={<EmotionDashboard />} />
+          <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path="/privacy" element={<Privacy />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
-      </AuthProvider>
-    </QueryClientProvider>
-  );
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/trend" element={<EmotionTrend />} />
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
+    </AuthProvider>
+  </QueryClientProvider>
+);
 };
 
 export default App;

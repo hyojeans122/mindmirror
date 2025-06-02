@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,44 +6,86 @@
 
 @layer base {
   :root {
-    --background: 42 33% 95%;
-    --foreground: 0 0% 23%;
+    /* 이미지와 동일한 미니멀 색상 시스템 */
+    --background: 0 0% 98%;
+    --foreground: 0 0% 20%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 23%;
+    --card-foreground: 0 0% 20%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 23%;
+    --popover-foreground: 0 0% 20%;
 
-    --primary: 210 25% 70%;
-    --primary-foreground: 210 40% 98%;
+    /* 검은색/그레이 계열의 포인트 색상 */
+    --primary: 0 0% 15%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 42 25% 90%;
-    --secondary-foreground: 0 0% 23%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 20%;
 
-    --muted: 42 20% 92%;
+    --muted: 0 0% 95%;
     --muted-foreground: 0 0% 50%;
 
-    --accent: 210 20% 90%;
-    --accent-foreground: 210 30% 25%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 20%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 42 20% 86%;
-    --input: 42 20% 86%;
-    --ring: 210 25% 70%;
+    /* 미니멀한 경계선 */
+    --border: 0 0% 90%;
+    --input: 0 0% 95%;
+    --ring: 0 0% 15%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    /* MindMirror 이미지와 동일한 색상 */
+    --mindmirror-primary: 0 0% 15%;
+    --mindmirror-secondary: 0 0% 96%;
+    --mindmirror-accent: 0 0% 30%;
+    --mindmirror-text: 0 0% 20%;
+    --mindmirror-text-light: 0 0% 50%;
+    --mindmirror-border: 0 0% 88%;
+    --mindmirror-gradient: linear-gradient(135deg, hsl(0, 0%, 99%) 0%, hsl(0, 0%, 97%) 100%);
+  }
+
+  .dark {
+    --background: 0 0% 10%;
+    --foreground: 0 0% 95%;
+
+    --card: 0 0% 12%;
+    --card-foreground: 0 0% 95%;
+
+    --popover: 0 0% 12%;
+    --popover-foreground: 0 0% 95%;
+
+    --primary: 0 0% 85%;
+    --primary-foreground: 0 0% 10%;
+
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 85%;
+
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 65%;
+
+    --accent: 0 0% 20%;
+    --accent-foreground: 0 0% 85%;
+
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 0 0% 20%;
+    --input: 0 0% 18%;
+    --ring: 0 0% 85%;
+
+    /* MindMirror 다크 모드 색상 */
+    --mindmirror-primary: 0 0% 85%;
+    --mindmirror-secondary: 0 0% 15%;
+    --mindmirror-accent: 0 0% 70%;
+    --mindmirror-text: 0 0% 95%;
+    --mindmirror-text-light: 0 0% 65%;
+    --mindmirror-border: 0 0% 25%;
+    --mindmirror-gradient: linear-gradient(135deg, hsl(0, 0%, 10%) 0%, hsl(0, 0%, 12%) 100%);
   }
 }
 
@@ -51,53 +93,193 @@
   * {
     @apply border-border;
   }
-
+  
   body {
-    @apply bg-mindmirror-beige text-mindmirror-text font-sans;
-    font-family: 'Noto Sans KR', sans-serif;
+    @apply bg-background text-foreground;
+    font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    line-height: 1.6;
+    letter-spacing: -0.01em;
+    font-weight: 400;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Noto Serif', serif;
+    font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    font-weight: 400;
+    line-height: 1.4;
   }
 
-  /* Paper-like styles for the journal entry */
-  .paper {
-    @apply bg-white rounded-lg shadow-md p-6 relative;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.02);
-    background-image: repeating-linear-gradient(transparent, transparent 31px, rgba(0,0,0,0.07) 31px, rgba(0,0,0,0.07) 32px);
-    background-position: 0 28px;
-    line-height: 32px;
-    padding-top: 28px;
+  .bg-mindmirror-gradient {
+    background: var(--mindmirror-gradient);
+  }
+
+  /* MindMirror 스타일의 카드 디자인 */
+  .mindmirror-card {
+    @apply bg-card border border-mindmirror-border/30 rounded-lg p-6;
   }
   
+  .mindmirror-card:hover {
+    @apply border-mindmirror-border/50;
+  }
+
+  /* 개선된 종이 느낌 */
+  .paper {
+    @apply bg-card/90 backdrop-blur-sm border border-mindmirror-border/30 rounded-lg p-6 shadow-sm;
+    background-image: 
+      linear-gradient(to right, hsl(var(--mindmirror-border)) 1px, transparent 1px);
+    background-size: 2rem 1px;
+    background-position: 2rem 0;
+    position: relative;
+  }
+  
+  .paper:focus-within {
+    box-shadow: 0 4px 24px rgba(138, 100, 200, 0.12);
+    border-color: hsl(var(--mindmirror-primary) / 0.3);
+  }
+  
+  /* 종이의 좌측 여백선 */
   .paper::before {
     content: '';
     position: absolute;
-    left: 0;
+    left: 2rem;
     top: 0;
-    width: 2px;
-    height: 100%;
-    background-color: rgba(255,0,0,0.1);
-    margin-left: 30px;
+    bottom: 0;
+    width: 1px;
+    background-color: hsl(var(--mindmirror-primary) / 0.3);
   }
 
-  /* Custom scrollbar */
+  /* MindMirror 스타일 버튼 */
+  .mindmirror-btn {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply bg-mindmirror-primary text-white hover:bg-mindmirror-accent;
+    @apply px-6 py-2;
+  }
+
+  .mindmirror-btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply bg-mindmirror-secondary text-mindmirror-text border border-mindmirror-border hover:bg-mindmirror-secondary/80;
+    @apply px-6 py-2;
+  }
+
+  /* Custom scrollbar with MindMirror theme */
   ::-webkit-scrollbar {
     width: 8px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: hsl(var(--mindmirror-secondary));
     border-radius: 10px;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #D7E5F0;
+    background: hsl(var(--mindmirror-accent));
     border-radius: 10px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #93B7D0;
+    background: hsl(var(--mindmirror-primary));
+  }
+}
+
+@layer components {
+  /* MindMirror 커스텀 컴포넌트 스타일 */
+  .mindmirror-card {
+    @apply bg-card border border-mindmirror-border/30 rounded-lg p-6;
+  }
+
+  .mindmirror-btn {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply bg-mindmirror-primary text-white hover:bg-mindmirror-accent;
+    @apply px-6 py-2;
+  }
+
+  .mindmirror-btn-secondary {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply bg-mindmirror-secondary text-mindmirror-text border border-mindmirror-border hover:bg-mindmirror-secondary/80;
+    @apply px-6 py-2;
+  }
+
+  .text-mindmirror-primary {
+    color: hsl(var(--mindmirror-primary));
+  }
+
+  .text-mindmirror-secondary {
+    color: hsl(var(--mindmirror-secondary));
+  }
+
+  .text-mindmirror-accent {
+    color: hsl(var(--mindmirror-accent));
+  }
+
+  .text-mindmirror-text {
+    color: hsl(var(--mindmirror-text));
+  }
+
+  .text-mindmirror-text-light {
+    color: hsl(var(--mindmirror-text-light));
+  }
+
+  .bg-mindmirror-primary {
+    background-color: hsl(var(--mindmirror-primary));
+  }
+
+  .bg-mindmirror-secondary {
+    background-color: hsl(var(--mindmirror-secondary));
+  }
+
+  .bg-mindmirror-accent {
+    background-color: hsl(var(--mindmirror-accent));
+  }
+
+  .border-mindmirror-border {
+    border-color: hsl(var(--mindmirror-border));
+  }
+
+  .border-mindmirror-primary {
+    border-color: hsl(var(--mindmirror-primary));
+  }
+
+  /* 애니메이션 효과 */
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-in-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* 부드러운 포커스 효과 */
+  .focus\:border-mindmirror-primary:focus {
+    border-color: hsl(var(--mindmirror-primary));
+    box-shadow: 0 0 0 3px hsl(var(--mindmirror-primary) / 0.1);
+  }
+
+  /* 호버 효과 개선 */
+  .hover\:bg-mindmirror-secondary\/50:hover {
+    background-color: hsl(var(--mindmirror-secondary) / 0.5);
+  }
+
+  .hover\:text-mindmirror-primary:hover {
+    color: hsl(var(--mindmirror-primary));
+  }
+
+  .hover\:bg-mindmirror-primary\/90:hover {
+    background-color: hsl(var(--mindmirror-primary) / 0.9);
+  }
+
+  .hover\:bg-mindmirror-secondary\/80:hover {
+    background-color: hsl(var(--mindmirror-secondary) / 0.8);
+  }
+
+  /* 그림자 효과 */
+  .shadow-mindmirror-primary\/20 {
+    box-shadow: 0 4px 12px hsl(var(--mindmirror-primary) / 0.2);
   }
 }

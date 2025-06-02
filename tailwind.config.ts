@@ -64,12 +64,20 @@ export default {
 					ring: 'hsl(var(--sidebar-ring))'
 				},
 				mindmirror: {
+					// 기존 정적 색상
 					'beige': '#F5F2EB',
 					'light-blue': '#D7E5F0',
 					'blue': '#93B7D0',
 					'navy': '#2D4654',
 					'warm-gray': '#E8E2D7',
-					'text': '#3A3A3A',
+					'text-static': '#3A3A3A',
+					// CSS 변수 기반 색상 시스템
+					'primary': 'hsl(var(--mindmirror-primary))',
+					'secondary': 'hsl(var(--mindmirror-secondary))',
+					'accent': 'hsl(var(--mindmirror-accent))',
+					'text': 'hsl(var(--mindmirror-text))',
+					'text-light': 'hsl(var(--mindmirror-text-light))',
+					'border': 'hsl(var(--mindmirror-border))',
 				}
 			},
 			borderRadius: {

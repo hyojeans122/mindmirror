@@ -231,7 +231,7 @@ export const getCurrentUser = async () => {
     if (user) {
       secureLog('info', '사용자 정보 조회 성공', { userId: user.id, email: user.email });
     }
-    
+
     return user;
   } catch (error: any) {
     throw {

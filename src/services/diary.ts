@@ -81,29 +81,32 @@ export async function getDiaryByDate(date: string): Promise<DiaryRow | null> {
 }
 
 /**
- * 일기 목록을 조회합니다 (최신순)
+ * 사용자의 일기 목록을 조회합니다 (AI 분석 상태 포함)
+ * @param limit 조회할 개수
+ * @param offset 건너뛸 개수
+ * @returns 일기 목록
  */
-export async function getDiaries(limit: number = 20, offset: number = 0): Promise<DiaryRow[]> {
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) {
-    throw new Error('로그인이 필요합니다');
-  }
-
+export const getDiaries = async (limit: number = 10, offset: number = 0) => {
   const { data, error } = await supabase
     .from('diaries')
-    .select('*')
-    .eq('user_id', user.id)
+    .select(`
+      *,
+      ai_analyses!left(id)
+    `)
     .order('entry_date', { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (error) {
     console.error('일기 목록 조회 오류:', error);
-    throw new Error(`일기 목록 조회에 실패했습니다: ${error.message}`);
+    throw new Error('일기 목록을 불러오는데 실패했습니다.');
   }
 
-  return data || [];
-}
+  // AI 분석 상태를 포함한 확장된 일기 데이터 반환
+  return data.map(diary => ({
+    ...diary,
+    is_analyzed: diary.ai_analyses && diary.ai_analyses.length > 0
+  }));
+};
 
 /**
  * 특정 ID의 일기를 조회합니다
