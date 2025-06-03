@@ -356,7 +356,7 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
                     <>
                       {/* 주요 이벤트 타임라인 */}
                       <div className="space-y-3">
-                        <h3 className="text-sm font-medium text-mindmirror-text mb-3">📅 이번 주 주요 순간들</h3>
+                        <h3 className="text-sm font-medium text-mindmirror-text mb-3"></h3>
                         {thisWeekData.slice(0, 5).map((dayData, index) => (
                           <div key={index} className="flex items-start gap-3 p-3 bg-mindmirror-bg rounded-lg">
                             <div className="flex-shrink-0">

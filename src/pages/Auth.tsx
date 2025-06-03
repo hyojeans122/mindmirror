@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,7 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 import { signUp, signIn, signInWithGoogle } from "@/services/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import Layout from "@/components/Layout";
-import { testConnection } from "@/utils/debug";
 import { validatePasswordStrength, type PasswordStrengthResult } from "@/utils/security";
 
 // MindMirror 스타일 인증 페이지 - 실제 Supabase Auth를 사용한 회원가입/로그인
@@ -17,6 +16,7 @@ import { validatePasswordStrength, type PasswordStrengthResult } from "@/utils/s
 // Learning Keywords: React Router, 폼 처리, 인증 UI/UX, 에러 핸들링, 비밀번호 보안, MindMirror Design
 
 const Auth = () => {
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -31,6 +31,23 @@ const Auth = () => {
   const { toast } = useToast();
   const { user, loading } = useAuth();
 
+  // 세션 만료 알림 처리
+  useEffect(() => {
+    const sessionExpired = searchParams.get('session_expired');
+    if (sessionExpired === 'true') {
+      toast({
+        title: "세션 만료",
+        description: "보안을 위해 자동으로 로그아웃되었습니다. 다시 로그인해주세요.",
+        variant: "destructive",
+        duration: 5000,
+      });
+      
+      // URL에서 파라미터 제거
+      const newUrl = window.location.pathname;
+      window.history.replaceState({}, '', newUrl);
+    }
+  }, [searchParams, toast]);
+
   // 비밀번호 변경 시 강도 검증 (회원가입 모드에서만)
   useEffect(() => {
     if (isSignUp && password) {
@@ -44,7 +61,6 @@ const Auth = () => {
   // 이미 로그인된 상태라면 홈으로 리디렉션 (loading 완료 후에만)
   useEffect(() => {
     if (!loading && user) {
-      console.log("🏠 이미 로그인된 사용자, 홈으로 리디렉션:", user.email);
       navigate("/");
     }
   }, [user, loading, navigate]);
@@ -77,7 +93,6 @@ const Auth = () => {
           return;
         }
         
-        console.log("🔄 회원가입 시도:", email);
         // 회원가입
         const { user: newUser } = await signUp({
           email,
@@ -86,8 +101,6 @@ const Auth = () => {
         });
 
         if (newUser) {
-          console.log("✅ 회원가입 성공:", newUser.email);
-          
           // 이메일 인증 메시지 표시
           setShowEmailVerification(true);
           
@@ -106,7 +119,6 @@ const Auth = () => {
           setError("");
         }
       } else {
-        console.log("🔄 로그인 시도:", email);
         // 로그인
         const { user: loggedInUser, session } = await signIn({
           email,
@@ -114,12 +126,8 @@ const Auth = () => {
         });
 
         if (loggedInUser && session) {
-          console.log("✅ 로그인 성공:", loggedInUser.email);
-          console.log("📝 세션 생성됨:", !!session);
-          
           // AuthContext가 상태를 업데이트하면 자동으로 리디렉션됨
           // (위의 useEffect에서 user 상태 변경을 감지)
-          console.log("🔄 AuthContext 상태 업데이트 대기 중...");
         } else {
           console.warn("⚠️ 로그인 응답이 불완전함:", { user: !!loggedInUser, session: !!session });
         }

@@ -278,6 +278,14 @@ export const fetchEmotionData = async (
       isFullRange: startDate === null
     });
 
+    // 날짜를 안전하게 문자열로 변환
+    const startDateStr = startDate ? 
+      `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}` 
+      : null;
+    const endDateStr = endDate ? 
+      `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}` 
+      : null;
+
     // 먼저 일기 데이터를 가져온 후 AI 분석과 조인하는 방식으로 변경
     let diaryQuery = supabase
       .from('diaries')
@@ -287,7 +295,6 @@ export const fetchEmotionData = async (
 
     // 날짜 범위 필터링 - startDate가 null이면 전체 조회
     if (startDate) {
-      const startDateStr = startDate.toISOString().split('T')[0];
       console.log('📅 시작 날짜 필터 적용:', startDateStr);
       diaryQuery = diaryQuery.gte('entry_date', startDateStr);
     } else {
@@ -295,7 +302,6 @@ export const fetchEmotionData = async (
     }
     
     if (endDate) {
-      const endDateStr = endDate.toISOString().split('T')[0];
       console.log('📅 종료 날짜 필터 적용:', endDateStr);
       diaryQuery = diaryQuery.lte('entry_date', endDateStr);
     }
@@ -653,4 +659,111 @@ export const analyzeMoodTrend = (emotionData: EmotionData[]): MoodTrendAnalysis 
     averageMood: Math.round(averageMood * 100) / 100,
     insight
   };
+};
+
+export const getEmotionData = async (
+  userId: string,
+  startDate?: string,
+  endDate?: string
+): Promise<EmotionDataPoint[]> => {
+  try {
+    // 날짜 범위 설정
+    let query = supabase
+      .from('diaries')
+      .select(`
+        id,
+        title,
+        content,
+        entry_date,
+        ai_analyses (
+          id,
+          emotions,
+          emotion_description,
+          behavior_summary,
+          reflection_questions,
+          encouragement_message
+        )
+      `)
+      .eq('user_id', userId)
+      .order('entry_date', { ascending: true });
+
+    // 시작 날짜가 있는 경우 필터 적용
+    if (startDate) {
+      const startDateStr = new Date(startDate).toISOString().split('T')[0];
+      query = query.gte('entry_date', startDateStr);
+    }
+
+    // 종료 날짜가 있는 경우 필터 적용  
+    if (endDate) {
+      const endDateStr = new Date(endDate).toISOString().split('T')[0];
+      query = query.lte('entry_date', endDateStr);
+    }
+
+    const { data: diaries, error: diaryError } = await query;
+
+    if (diaryError) {
+      console.error('일기 데이터 가져오기 실패:', diaryError);
+      throw diaryError;
+    }
+
+    if (!diaries || diaries.length === 0) {
+      return [];
+    }
+
+    // 일기 ID 목록 추출
+    const diaryIds = diaries.map(d => d.id);
+
+    // AI 분석 데이터 가져오기
+    const { data: analyses, error: analysisError } = await supabase
+      .from('ai_analyses')
+      .select('*')
+      .in('diary_id', diaryIds);
+
+    if (analysisError) {
+      console.error('AI 분석 데이터 가져오기 실패:', analysisError);
+      throw analysisError;
+    }
+
+    if (!analyses || analyses.length === 0) {
+      return [];
+    }
+
+    // 일기와 AI 분석 매핑
+    const emotionDataList: EmotionDataPoint[] = [];
+
+    for (const diary of diaries) {
+      const analysis = analyses.find(a => a.diary_id === diary.id);
+      
+      if (!analysis) {
+        continue;
+      }
+
+      // emotions 필드 파싱
+      const emotionsData = parseEmotionsField(analysis.emotions);
+
+      if (emotionsData && emotionsData.length > 0) {
+        const emotionDataPoint: EmotionDataPoint = {
+          id: diary.id,
+          date: diary.entry_date,
+          title: diary.title,
+          content: diary.content,
+          emotions: emotionsData,
+          emotionDescription: analysis.emotion_description || '',
+          behaviorSummary: analysis.behavior_summary || '',
+          reflectionQuestions: Array.isArray(analysis.reflection_questions) 
+            ? analysis.reflection_questions 
+            : [],
+          encouragementMessage: analysis.encouragement_message || ''
+        };
+
+        emotionDataList.push(emotionDataPoint);
+      }
+    }
+
+    return emotionDataList;
+
+  } catch (error) {
+    console.error('❌ 감정 데이터 처리 중 오류:', error);
+    throw error;
+  }
 }; 

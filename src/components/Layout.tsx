@@ -30,7 +30,7 @@ const Layout: React.FC<LayoutProps> = ({
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-mindmirror-gradient relative overflow-x-hidden w-full">
+    <div className="flex flex-col min-h-screen bg-mindmirror-gradient relative overflow-x-hidden w-full layout-container">
       <Header />
       
       <main className={cn(

@@ -86,8 +86,6 @@ export const analyzeJournalEntry = async (diaryContent: string): Promise<OpenAIR
   }
 
   try {
-    console.log('🤖 OpenAI API 호출 시작...');
-    
     const response = await fetch(OPENAI_API_URL, {
       method: 'POST',
       headers: {
@@ -118,7 +116,6 @@ export const analyzeJournalEntry = async (diaryContent: string): Promise<OpenAIR
     }
 
     const data: OpenAIApiResponse = await response.json();
-    console.log('✅ OpenAI API 응답 받음');
 
     // AI 응답 파싱
     const aiResponse = data.choices[0]?.message?.content;
@@ -129,7 +126,6 @@ export const analyzeJournalEntry = async (diaryContent: string): Promise<OpenAIR
     // JSON 파싱 시도
     try {
       const parsedResponse: OpenAIResponse = JSON.parse(aiResponse);
-      console.log('📊 AI 분석 결과:', parsedResponse);
       return parsedResponse;
     } catch (parseError) {
       console.error('❌ AI 응답 파싱 실패:', aiResponse);
@@ -175,8 +171,6 @@ export const validateAnalysisResult = (result: OpenAIResponse): boolean => {
  * 오프라인 또는 API 실패 시 기본 분석 결과 제공
  */
 export const getDefaultAnalysisResult = (diaryContent: string): OpenAIResponse => {
-  console.log('🔄 기본 분석 결과 제공');
-  
   return {
     emotions: ['평온함', '성찰적인', '기대감'],
     emotionDescription: '오늘 하루를 돌아보며 여러 감정을 느끼셨군요. 일기를 쓰는 것만으로도 자신을 돌아보는 좋은 시간이었습니다.',

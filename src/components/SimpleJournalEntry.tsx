@@ -263,12 +263,12 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
   };
 
   return (
-    <div className="w-full mx-auto px-6 py-8 space-y-6 max-md:px-0 max-md:py-2 max-md:space-y-3 max-md:w-screen max-md:-mx-4" style={{margin: '0 auto'}}>
+    <div className="w-full mx-auto px-6 py-8 space-y-6 max-md:px-4 max-md:py-2 max-md:space-y-3" style={{margin: '0 auto'}}>
       {/* 비회원일 때만 서비스 소개 섹션 표시 */}
       {!user && <ServiceIntroSection />}
 
       {/* 주제 추천 섹션 - 첫번째 섹션 */}
-      <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:mx-2">
+      <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:pr-6">
         <div className="flex items-center justify-between max-md:mb-3">
           {showTopicRecommendation && recommendedTopics.length > 0 ? (
             <h4 className="text-sm font-medium text-mindmirror-text max-md:text-xs">추천 주제</h4>
@@ -329,8 +329,8 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
       </div>
 
       {/* 메인 텍스트 영역 - 두번째 섹션 (글쓰기) */}
-      <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-0 max-md:mx-0">
-        <div className="space-y-4 max-md:space-y-3 max-md:px-3">
+      <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:pr-6">
+        <div className="space-y-4 max-md:space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-medium text-mindmirror-text max-md:text-base">
               {user ? `오늘 ${todayDiariesCount + 1}번째 기록` : '일기 작성하기'}
@@ -353,7 +353,7 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
                   ? `선택한 주제에 대해 자유롭게 써보세요: ${selectedTopic}`
                   : "오늘 하루는 어떠셨나요? 무엇이든 자유롭게 써보세요..."
               }
-              className="w-full min-h-[500px] resize-none border focus:ring-0 focus:border-mindmirror-primary focus:outline-none focus-visible:ring-offset-0 text-base leading-relaxed px-4 py-4 bg-white max-md:min-h-[calc(100vh-350px)] max-md:border-0 max-md:focus:ring-0 max-md:focus:border-0 max-md:focus:outline-none max-md:text-sm max-md:px-4 max-md:py-3 max-md:bg-transparent max-md:w-screen max-md:rounded-none"
+              className="w-full min-h-[500px] resize-none border focus:ring-0 focus:border-mindmirror-primary focus:outline-none focus-visible:ring-offset-0 text-base leading-relaxed px-4 py-4 bg-white max-md:min-h-[calc(100vh-350px)] max-md:border-0 max-md:focus:ring-0 max-md:focus:border-0 max-md:focus:outline-none max-md:text-sm max-md:px-4 max-md:py-3 max-md:bg-transparent max-md:w-full max-md:rounded-none"
               style={{
                 '--tw-ring-offset-width': '0px',
                 'outline': '1px solid transparent',
@@ -426,7 +426,7 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
 
       {/* 오늘 작성한 일기들 요약 - 세번째 섹션 */}
       {todayDiaries.length > 0 && (
-        <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:mx-2">
+        <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:pr-6">
           <h3 className="text-base font-medium text-mindmirror-text mb-3 max-md:text-sm max-md:mb-2">
             오늘 작성한 일기 ({todayDiaries.length}개)
           </h3>

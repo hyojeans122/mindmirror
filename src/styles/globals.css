@@ -7,12 +7,39 @@ html, body {
   /* 기본 여백 제거 */
   margin: 0;
   padding: 0;
+  /* 모바일 스크롤 튕김 현상 방지 - 강화된 설정 */
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+  overscroll-behavior-x: none;
+  /* iOS Safari 스크롤 부드럽게 처리 */
+  -webkit-overflow-scrolling: touch;
+  /* 추가 스크롤 안정화 */
+  scroll-behavior: smooth;
+  /* 고정 위치 설정으로 bounce 효과 완전 차단 */
+  position: relative;
+}
+
+/* 루트 컨테이너 스크롤 설정 */
+#root {
+  /* 스크롤 가능한 컨테이너로 설정 */
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 전체 높이 설정 */
+  min-height: 100vh;
+  max-height: 100vh;
+  /* 모바일 bounce 효과 방지 */
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
+  /* iOS Safari 호환성 */
+  -webkit-overflow-scrolling: touch;
 }
 
 /* 모든 컨테이너에 대한 기본 설정 */
 * {
   /* 패딩과 보더를 요소의 크기에 포함 */
   box-sizing: border-box;
+  /* 모든 요소의 overscroll 동작 비활성화 */
+  overscroll-behavior: none;
 }
 
 /* 모바일에서 콘텐츠가 뷰포트를 벗어나지 않도록 설정 */
@@ -56,4 +83,28 @@ img {
   padding: 0 1rem;
   /* 가로 스크롤 방지 */
   overflow-x: hidden;
+}
+
+/* Layout 컴포넌트 최적화 */
+.layout-container {
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 특정 페이지별 스크롤 최적화 */
+.diary-list-mobile {
+  overscroll-behavior: none !important;
+}
+
+.diary-list-mobile * {
+  overscroll-behavior: none !important;
+}
+
+/* 캘린더 페이지 전용 스크롤 최적화 */
+.calendar-page {
+  overscroll-behavior: none !important;
+}
+
+.calendar-page * {
+  overscroll-behavior: none !important;
 } 

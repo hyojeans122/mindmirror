@@ -13,6 +13,8 @@ export interface CreateDiaryData {
   title: string;
   content: string;
   entry_date: string; // YYYY-MM-DD 형식
+  mood_rating?: number;
+  tags?: string[];
 }
 
 export interface UpdateDiaryData {
@@ -23,32 +25,27 @@ export interface UpdateDiaryData {
 /**
  * 새로운 일기를 생성합니다
  */
-export async function createDiary(diaryData: CreateDiaryData): Promise<DiaryRow> {
-  console.log('createDiary 호출됨:', diaryData); // 디버깅용
-  
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) {
+export const createDiary = async (diaryData: CreateDiaryData): Promise<DiaryRow> => {
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+  if (authError || !user) {
     console.error('createDiary: 사용자 인증 실패');
-    throw new Error('로그인이 필요합니다');
+    throw new Error('사용자 인증이 필요합니다.');
   }
 
-  console.log('createDiary: 인증된 사용자 ID:', user.id); // 디버깅용
-
-  // 입력 데이터 검증
-  if (!diaryData.title || !diaryData.content || !diaryData.entry_date) {
+  if (!diaryData.title || !diaryData.content) {
     console.error('createDiary: 필수 데이터 누락', diaryData);
-    throw new Error('제목, 내용, 날짜는 필수입니다');
+    throw new Error('제목과 내용을 모두 입력해주세요.');
   }
 
-  const insertData: DiaryInsert = {
+  const insertData = {
     user_id: user.id,
     title: diaryData.title,
     content: diaryData.content,
-    entry_date: diaryData.entry_date,
+    entry_date: diaryData.entry_date || new Date().toISOString().split('T')[0],
+    mood_rating: diaryData.mood_rating || null,
+    tags: diaryData.tags || [],
   };
-
-  console.log('createDiary: 삽입할 데이터:', insertData); // 디버깅용
 
   const { data, error } = await supabase
     .from('diaries')
@@ -66,7 +63,6 @@ export async function createDiary(diaryData: CreateDiaryData): Promise<DiaryRow>
     throw new Error(`일기 저장에 실패했습니다: ${error.message}`);
   }
 
-  console.log('createDiary: 성공적으로 생성됨:', data); // 디버깅용
   return data;
 }
 
@@ -277,7 +273,6 @@ export function getTodayDateString(): string {
   const day = String(today.getDate()).padStart(2, '0');
   const dateString = `${year}-${month}-${day}`;
   
-  console.log('Generated date string:', dateString); // 디버깅용
   return dateString;
 }
 
@@ -312,16 +307,12 @@ export async function getTodayDiariesCount(): Promise<number> {
  * 캘린더에서 일기가 있는 날짜를 표시하기 위해 사용
  */
 export async function getDiaryDates(): Promise<string[]> {
-  console.log('getDiaryDates 호출됨'); // 디버깅용
-
   const { data: { user } } = await supabase.auth.getUser();
   
   if (!user) {
     console.error('getDiaryDates: 사용자 인증 실패');
     throw new Error('로그인이 필요합니다');
   }
-
-  console.log('getDiaryDates: 인증된 사용자 ID:', user.id); // 디버깅용
 
   const { data, error } = await supabase
     .from('diaries')
@@ -334,11 +325,8 @@ export async function getDiaryDates(): Promise<string[]> {
     throw new Error(`일기 날짜 조회에 실패했습니다: ${error.message}`);
   }
 
-  console.log('getDiaryDates: 조회된 데이터:', data); // 디버깅용
-
   // 중복 제거하여 유니크한 날짜들만 반환
   const uniqueDates = [...new Set(data.map(item => item.entry_date))];
-  console.log('getDiaryDates: 유니크 날짜들:', uniqueDates); // 디버깅용
   
   return uniqueDates;
 } 

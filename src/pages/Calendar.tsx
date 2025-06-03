@@ -150,6 +150,14 @@ const Calendar = () => {
     loadDiariesForCurrentMonth();
   }, [user, currentDate]);
 
+  // 캘린더 페이지 전용 CSS 클래스 추가/제거
+  useEffect(() => {
+    document.body.classList.add('calendar-page');
+    return () => {
+      document.body.classList.remove('calendar-page');
+    };
+  }, []);
+
   // 비회원용 빈 상태 컴포넌트
   const GuestEmptyState = () => (
     <div className="text-center py-8 max-md:py-6">
