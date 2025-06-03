@@ -9,7 +9,6 @@ import { useEffect } from "react";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
-import TestAuth from "./pages/TestAuth";
 import AuthCallback from "./pages/AuthCallback";
 import Calendar from "./pages/Calendar";
 import Diary from "./pages/Diary";
@@ -50,7 +49,6 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Index />} />
           <Route path="/auth" element={<Auth />} />
-          <Route path="/test" element={<TestAuth />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/calendar" element={<Calendar />} />
             <Route path="/diary" element={<Diary />} />

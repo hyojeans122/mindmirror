@@ -179,18 +179,21 @@ export const signIn = async ({ email, password }: SignInData) => {
 // 구글 로그인 함수 (보안 강화)
 export const signInWithGoogle = async () => {
   try {
-    console.log('🚀 [DEBUG] 구글 로그인 시작');
-    console.log('🌐 [DEBUG] 현재 URL:', window.location.href);
-    console.log('🌐 [DEBUG] Origin:', window.location.origin);
-    
     secureLog('info', '구글 로그인 시작');
     
-    // 배포 환경에 맞는 리디렉션 URL 설정 (OAuth state parameter 문제 해결)
-    const redirectUrl = `${window.location.origin}/auth/callback`;
-    console.log('🔗 [DEBUG] 리디렉션 URL 설정:', redirectUrl);
-    secureLog('info', '구글 로그인 리디렉션 URL', { redirectUrl });
+    // 환경별 리디렉션 URL 설정
+    const currentOrigin = window.location.origin;
+    const isLocalhost = currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1');
     
-    console.log('📱 [DEBUG] Supabase OAuth 요청 시작...');
+    // 로컬 개발환경에서는 로컬 URL 사용, 배포환경에서는 배포 URL 사용
+    const redirectUrl = isLocalhost 
+      ? `${currentOrigin}/auth/callback`  // 로컬: http://localhost:5173/auth/callback
+      : `https://mindmirror-seven.vercel.app/auth/callback`;  // 배포: 고정 URL
+    
+    console.log('🌐 현재 환경:', isLocalhost ? '로컬 개발' : '배포');
+    console.log('🔗 리디렉션 URL:', redirectUrl);
+    secureLog('info', '구글 로그인 리디렉션 URL', { redirectUrl, isLocalhost });
+    
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -203,16 +206,11 @@ export const signInWithGoogle = async () => {
       },
     });
 
-    console.log('📱 [DEBUG] Supabase OAuth 응답:', { data, error });
-
     if (error) {
-      console.error('❌ [DEBUG] 구글 로그인 에러:', error);
       secureLog('error', '구글 로그인 실패', { error: error.message });
       throw error;
     }
 
-    console.log('✅ [DEBUG] 구글 로그인 OAuth 요청 성공');
-    console.log('🔄 [DEBUG] 브라우저가 Google로 리디렉션됩니다...');
     secureLog('info', '구글 로그인 OAuth 요청 성공');
     
     return { data, error: null };

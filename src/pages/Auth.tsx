@@ -149,37 +149,8 @@ const Auth = () => {
   // 구글 로그인 핸들러
   const handleGoogleLogin = async () => {
     try {
-      console.log('📱 [DEBUG] 구글 로그인 버튼 클릭');
-      
-      // PC 환경에서 브라우저 설정 확인
-      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-      console.log('💻 [DEBUG] 환경 확인:', {
-        isMobile,
-        userAgent: navigator.userAgent,
-        cookieEnabled: navigator.cookieEnabled,
-        storageQuota: navigator.storage ? '지원됨' : '미지원',
-        localStorage: typeof localStorage !== 'undefined',
-        thirdPartyCookies: document.cookie ? '허용' : '차단'
-      });
-      
-      // 기존 세션 상태 확인
-      try {
-        const existingSession = localStorage.getItem('sb-auvlucrqmglxjuvagsvw-auth-token');
-        console.log('💾 [DEBUG] 기존 세션 확인:', existingSession ? '존재함' : 'null');
-        
-        if (existingSession) {
-          console.log('🧹 [DEBUG] 기존 세션 클리어 (PC 환경 문제 해결용)');
-          localStorage.removeItem('sb-auvlucrqmglxjuvagsvw-auth-token');
-          sessionStorage.removeItem('sb-auvlucrqmglxjuvagsvw-auth-token');
-        }
-      } catch (storageError) {
-        console.error('💾 [DEBUG] 저장소 접근 실패:', storageError);
-      }
-      
       await signInWithGoogle();
-      console.log('✅ [DEBUG] signInWithGoogle() 호출 완료');
     } catch (error: any) {
-      console.error('💥 [DEBUG] 구글 로그인 에러:', error);
       toast({
         title: "로그인 실패",
         description: error.message || "구글 로그인 중 오류가 발생했습니다.",
@@ -314,8 +285,6 @@ const Auth = () => {
           )}
 
           {/* 구글 로그인 버튼 - 폼 위에 배치 */}
-          {/* 임시로 숨김 - 나중에 다시 활성화 예정 */}
-          {false && (
           <div className="space-y-4">
             <Button
               type="button"
@@ -346,7 +315,6 @@ const Auth = () => {
               </div>
             </div>
           </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignUp && (
