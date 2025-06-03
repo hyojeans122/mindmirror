@@ -197,6 +197,33 @@ export const signInWithGoogle = async () => {
   }
 };
 
+// 카카오 로그인 함수 (보안 강화)
+export const signInWithKakao = async () => {
+  try {
+    secureLog('info', '카카오 로그인 시작');
+    
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'kakao',
+      options: {
+        redirectTo: `${window.location.origin}/`,
+      },
+    });
+
+    if (error) {
+      secureLog('error', '카카오 로그인 실패', { error: error.message });
+      throw error;
+    }
+
+    secureLog('info', '카카오 로그인 성공');
+    return data;
+  } catch (error: any) {
+    throw {
+      message: error.message || "카카오 로그인 중 오류가 발생했습니다.",
+      status: error.status,
+    } as AuthError;
+  }
+};
+
 // 로그아웃 함수 (보안 강화)
 export const signOut = async () => {
   try {
