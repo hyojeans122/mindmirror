@@ -179,12 +179,18 @@ export const signIn = async ({ email, password }: SignInData) => {
 // 구글 로그인 함수 (보안 강화)
 export const signInWithGoogle = async () => {
   try {
+    console.log('🚀 [DEBUG] 구글 로그인 시작');
+    console.log('🌐 [DEBUG] 현재 URL:', window.location.href);
+    console.log('🌐 [DEBUG] Origin:', window.location.origin);
+    
     secureLog('info', '구글 로그인 시작');
     
     // 배포 환경에 맞는 리디렉션 URL 설정 (OAuth state parameter 문제 해결)
     const redirectUrl = `${window.location.origin}/auth/callback`;
+    console.log('🔗 [DEBUG] 리디렉션 URL 설정:', redirectUrl);
     secureLog('info', '구글 로그인 리디렉션 URL', { redirectUrl });
     
+    console.log('📱 [DEBUG] Supabase OAuth 요청 시작...');
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -197,17 +203,24 @@ export const signInWithGoogle = async () => {
       },
     });
 
+    console.log('📱 [DEBUG] Supabase OAuth 응답:', { data, error });
+
     if (error) {
+      console.error('❌ [DEBUG] 구글 로그인 에러:', error);
       secureLog('error', '구글 로그인 실패', { error: error.message });
       throw error;
     }
 
-    secureLog('info', '구글 로그인 OAuth 리디렉션 시작');
-    return data;
+    console.log('✅ [DEBUG] 구글 로그인 OAuth 요청 성공');
+    console.log('🔄 [DEBUG] 브라우저가 Google로 리디렉션됩니다...');
+    secureLog('info', '구글 로그인 OAuth 요청 성공');
+    
+    return { data, error: null };
   } catch (error: any) {
+    console.error('💥 [DEBUG] 구글 로그인 예외 발생:', error);
     secureLog('error', '구글 로그인 예외', { error: error.message });
     throw {
-      message: error.message || "구글 로그인 중 오류가 발생했습니다.",
+      message: translateAuthError(error.message) || "구글 로그인 중 오류가 발생했습니다.",
       status: error.status,
     } as AuthError;
   }

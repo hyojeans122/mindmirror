@@ -13,8 +13,6 @@ export interface CreateDiaryData {
   title: string;
   content: string;
   entry_date: string; // YYYY-MM-DD 형식
-  mood_rating?: number;
-  tags?: string[];
 }
 
 export interface UpdateDiaryData {
@@ -38,13 +36,11 @@ export const createDiary = async (diaryData: CreateDiaryData): Promise<DiaryRow>
     throw new Error('제목과 내용을 모두 입력해주세요.');
   }
 
-  const insertData = {
+  const insertData: DiaryInsert = {
     user_id: user.id,
     title: diaryData.title,
     content: diaryData.content,
     entry_date: diaryData.entry_date || new Date().toISOString().split('T')[0],
-    mood_rating: diaryData.mood_rating || null,
-    tags: diaryData.tags || [],
   };
 
   const { data, error } = await supabase

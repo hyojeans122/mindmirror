@@ -146,24 +146,45 @@ const Auth = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setIsLoading(true);
-    setError("");
-    
+  // 구글 로그인 핸들러
+  const handleGoogleLogin = async () => {
     try {
-      await signInWithGoogle();
-      // OAuth의 경우 리디렉션이 자동으로 처리됨
-    } catch (error: any) {
-      console.error("구글 로그인 오류:", error);
-      setError(error.message || "구글 로그인 중 오류가 발생했습니다.");
+      console.log('📱 [DEBUG] 구글 로그인 버튼 클릭');
       
+      // PC 환경에서 브라우저 설정 확인
+      const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      console.log('💻 [DEBUG] 환경 확인:', {
+        isMobile,
+        userAgent: navigator.userAgent,
+        cookieEnabled: navigator.cookieEnabled,
+        storageQuota: navigator.storage ? '지원됨' : '미지원',
+        localStorage: typeof localStorage !== 'undefined',
+        thirdPartyCookies: document.cookie ? '허용' : '차단'
+      });
+      
+      // 기존 세션 상태 확인
+      try {
+        const existingSession = localStorage.getItem('sb-auvlucrqmglxjuvagsvw-auth-token');
+        console.log('💾 [DEBUG] 기존 세션 확인:', existingSession ? '존재함' : 'null');
+        
+        if (existingSession) {
+          console.log('🧹 [DEBUG] 기존 세션 클리어 (PC 환경 문제 해결용)');
+          localStorage.removeItem('sb-auvlucrqmglxjuvagsvw-auth-token');
+          sessionStorage.removeItem('sb-auvlucrqmglxjuvagsvw-auth-token');
+        }
+      } catch (storageError) {
+        console.error('💾 [DEBUG] 저장소 접근 실패:', storageError);
+      }
+      
+      await signInWithGoogle();
+      console.log('✅ [DEBUG] signInWithGoogle() 호출 완료');
+    } catch (error: any) {
+      console.error('💥 [DEBUG] 구글 로그인 에러:', error);
       toast({
-        title: "오류",
+        title: "로그인 실패",
         description: error.message || "구글 로그인 중 오류가 발생했습니다.",
         variant: "destructive",
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -293,12 +314,14 @@ const Auth = () => {
           )}
 
           {/* 구글 로그인 버튼 - 폼 위에 배치 */}
+          {/* 임시로 숨김 - 나중에 다시 활성화 예정 */}
+          {false && (
           <div className="space-y-4">
             <Button
               type="button"
               variant="outline"
               className="w-full h-12 border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 transition-all duration-200 font-medium text-gray-700"
-              onClick={handleGoogleSignIn}
+              onClick={handleGoogleLogin}
               disabled={isLoading}
             >
               <div className="flex items-center justify-center space-x-3">
@@ -323,6 +346,7 @@ const Auth = () => {
               </div>
             </div>
           </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {isSignUp && (
