@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { ProfileInsert, ProfileUpdate } from "@/integrations/supabase/types";
 import { 
   validatePasswordStrength, 
   validateEmail, 
@@ -27,6 +26,13 @@ export interface SignUpData {
 export interface SignInData {
   email: string;
   password: string;
+}
+
+export interface ProfileUpdate {
+  full_name?: string | null;
+  phone?: string | null;
+  avatar_url?: string | null;
+  username?: string | null;
 }
 
 // 보안 강화된 로깅 함수
@@ -175,10 +181,19 @@ export const signInWithGoogle = async () => {
   try {
     secureLog('info', '구글 로그인 시작');
     
+    // 배포 환경에 맞는 리디렉션 URL 설정 (OAuth state parameter 문제 해결)
+    const redirectUrl = `${window.location.origin}/auth/callback`;
+    secureLog('info', '구글 로그인 리디렉션 URL', { redirectUrl });
+    
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: redirectUrl,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        },
+        skipBrowserRedirect: false,
       },
     });
 
@@ -187,9 +202,10 @@ export const signInWithGoogle = async () => {
       throw error;
     }
 
-    secureLog('info', '구글 로그인 성공');
+    secureLog('info', '구글 로그인 OAuth 리디렉션 시작');
     return data;
   } catch (error: any) {
+    secureLog('error', '구글 로그인 예외', { error: error.message });
     throw {
       message: error.message || "구글 로그인 중 오류가 발생했습니다.",
       status: error.status,
