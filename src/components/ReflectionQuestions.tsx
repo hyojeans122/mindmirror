@@ -6,6 +6,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { ChevronDown, ChevronUp, MessageCircle, Lightbulb, Heart, Target, Save, Edit3 } from "lucide-react";
 import { saveReflectionAnswer, getReflectionAnswers, ReflectionAnswer } from "../services/reflectionService";
 
+// MindMirror 성찰 질문 컴포넌트 - 가독성과 가로 확장성 최적화
+// Difficulty: Mid
+// Learning Keywords: Interactive Components, State Management, Mobile Optimization, Accessibility
+
 interface ReflectionQuestion {
   question: string;
   category: 'growth' | 'understanding' | 'future' | 'gratitude';
@@ -76,11 +80,6 @@ const ReflectionQuestions = ({ questions, emotions, aiAnalysisId, className = ""
     });
   };
 
-  const getCategoryIcon = (category: ReflectionQuestion['category']) => {
-    // 아이콘 제거 - 더 이상 사용하지 않음
-    return null;
-  };
-
   const getCategoryLabel = (category: ReflectionQuestion['category']) => {
     switch (category) {
       case 'growth':
@@ -91,19 +90,6 @@ const ReflectionQuestions = ({ questions, emotions, aiAnalysisId, className = ""
         return '미래';
       case 'gratitude':
         return '감사';
-    }
-  };
-
-  const getCategoryColor = (category: ReflectionQuestion['category']) => {
-    switch (category) {
-      case 'growth':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'understanding':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'future':
-        return 'bg-purple-100 text-purple-800 border-purple-200';
-      case 'gratitude':
-        return 'bg-pink-100 text-pink-800 border-pink-200';
     }
   };
 
@@ -165,63 +151,60 @@ const ReflectionQuestions = ({ questions, emotions, aiAnalysisId, className = ""
   }
 
   return (
-    <div className={`w-full ${className}`}>
-      {/* 헤더 - 모바일에서 패딩 최소화, 아이콘 제거 */}
-      <div className="mb-3 md:mb-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-4 mb-2 md:mb-3">
-          <h3 className="text-base md:text-lg font-medium text-mindmirror-text">
+    <div className={`w-full ${className} max-md:w-screen`}>
+      {/* 헤더 - 가로 확장 최대화 */}
+      <div className="mb-6 max-md:mb-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3 max-md:gap-2 max-md:mb-2">
+          <h3 className="text-lg font-medium text-slate-700 max-md:text-base">
             성찰을 위한 질문들
           </h3>
-          <Badge variant="secondary" className="self-start md:self-center text-xs">
+          <Badge variant="secondary" className="self-start md:self-center text-xs bg-slate-100 text-slate-600">
             {answeredQuestions.size}/{questions.length} 답변됨
           </Badge>
         </div>
-        <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
+        <p className="text-sm text-slate-500 leading-relaxed max-md:text-xs">
           오늘의 감정과 경험을 바탕으로 생성된 질문들입니다. 각 질문을 클릭해서 깊이 생각해보세요.
         </p>
       </div>
 
-      {/* 질문 목록 - 모바일에서 가로 확장 완전 최대화 */}
-      <div className="space-y-1 md:space-y-4">
+      {/* 질문 목록 - 박스 제거하고 단순한 구분선으로 변경 */}
+      <div className="space-y-0">
         {categorizedQuestions.map((item, index) => (
-          <div key={index} className="border-0 md:border md:rounded-lg rounded-none overflow-hidden bg-white md:bg-transparent">
+          <div key={index} className="border-b border-slate-200 py-4">
             <button
               onClick={() => handleQuestionClick(index)}
-              className="w-full p-2 md:p-4 text-left hover:bg-gray-50 transition-colors flex items-center justify-between border-b md:border-b-0 border-gray-100"
+              className="w-full text-left hover:bg-slate-50 transition-colors flex items-center justify-between px-2 py-2 -mx-2 rounded max-md:px-3 max-md:-mx-3 max-md:hover:bg-transparent"
             >
-              <div className="flex items-start gap-1 md:gap-3 flex-1">
-                <div className="flex items-center gap-1 md:gap-2 mt-1">
-                  <Badge 
-                    variant="outline" 
-                    className="text-xs bg-gray-50 text-gray-600 border-gray-200"
-                  >
-                    {getCategoryLabel(item.category)}
-                  </Badge>
-                </div>
-                <p className="text-xs md:text-sm font-medium leading-relaxed flex-1 pr-1 md:pr-2">
+              <div className="flex items-start gap-3 flex-1 max-md:gap-2">
+                <Badge 
+                  variant="outline" 
+                  className="text-xs bg-slate-50 text-slate-600 border-slate-300 mt-1 max-md:text-xs"
+                >
+                  {getCategoryLabel(item.category)}
+                </Badge>
+                <p className="text-sm font-medium leading-relaxed flex-1 pr-2 text-slate-800 max-md:text-xs max-md:pr-1">
                   {item.question}
                 </p>
               </div>
-              <div className="flex items-center gap-1 md:gap-2 ml-1 md:ml-2 flex-shrink-0">
+              <div className="flex items-center gap-2 ml-2 flex-shrink-0 max-md:gap-1 max-md:ml-1">
                 {answeredQuestions.has(index) && (
-                  <Badge variant="default" className="bg-gray-100 text-gray-700 text-xs hidden md:inline-flex">
-                    ✓ 답변됨
-                  </Badge>
+                  <span className="text-xs text-slate-500 hidden md:inline">✓</span>
                 )}
                 {expandedIndex === index ? (
-                  <ChevronUp className="w-3 h-3 md:w-4 md:h-4 text-gray-400" />
+                  <ChevronUp className="w-4 h-4 text-slate-400 max-md:w-3 max-md:h-3" />
                 ) : (
-                  <ChevronDown className="w-3 h-3 md:w-4 md:h-4 text-gray-400" />
+                  <ChevronDown className="w-4 h-4 text-slate-400 max-md:w-3 max-md:h-3" />
                 )}
               </div>
             </button>
             
             {expandedIndex === index && (
-              <div className="px-2 md:px-4 pb-2 md:pb-4 bg-gray-50 border-t-0 md:border-t">
-                <div className="pt-2 md:pt-3 space-y-2 md:space-y-3">
-                  <div className="text-xs text-gray-600">
-                    <p className="font-medium mb-1 md:mb-2">💭 생각해볼 포인트:</p>
-                    <ul className="space-y-1 ml-2 md:ml-4">
+              <div className="mt-4 pl-0 max-md:mt-3">
+                <div className="space-y-4 max-md:space-y-3">
+                  {/* 생각해볼 포인트 - 단순화 */}
+                  <div className="text-xs text-slate-600 bg-slate-50 p-3 rounded max-md:p-2 max-md:mx-3">
+                    <p className="font-medium mb-2 max-md:mb-1">💭 생각해볼 포인트:</p>
+                    <ul className="space-y-1 ml-4 max-md:ml-2">
                       {item.category === 'growth' && (
                         <>
                           <li>• 오늘의 경험에서 배운 점은 무엇인가요?</li>
@@ -249,45 +232,45 @@ const ReflectionQuestions = ({ questions, emotions, aiAnalysisId, className = ""
                     </ul>
                   </div>
 
-                  {/* 답변 입력 영역 - 모바일에서 가로 확장 완전 최대화 */}
+                  {/* 답변 입력 영역 - 단순화 */}
                   {aiAnalysisId && (
-                    <div className="space-y-2 md:space-y-3">
+                    <div className="space-y-3 max-md:space-y-2 max-md:mx-3">
                       <div>
-                        <label className="text-xs md:text-sm font-medium text-gray-700 mb-1 md:mb-2 block">
+                        <label className="text-sm font-medium text-slate-700 mb-2 block max-md:text-xs max-md:mb-1">
                           💬 나의 답변:
                         </label>
                         <Textarea
                           value={answers[index] || ''}
                           onChange={(e) => handleAnswerChange(index, e.target.value)}
                           placeholder="이 질문에 대한 당신의 생각을 자유롭게 적어보세요..."
-                          className="min-h-[80px] md:min-h-[100px] resize-none w-full border-gray-200 focus:border-mindmirror-primary text-xs md:text-sm p-2 md:p-3"
+                          className="min-h-[100px] resize-none w-full border-slate-200 focus:border-mindmirror-primary text-sm p-3 max-md:min-h-[80px] max-md:text-xs max-md:p-2"
                           disabled={answeredQuestions.has(index)}
                         />
                       </div>
                       
-                      <div className="flex flex-col md:flex-row gap-1 md:gap-2">
+                      <div className="flex flex-col md:flex-row gap-2 max-md:gap-1">
                         {!answeredQuestions.has(index) ? (
                           <Button
                             size="sm"
                             onClick={() => saveAnswer(index)}
                             disabled={!answers[index]?.trim() || savingStates[index]}
-                            className="text-xs w-full md:w-auto py-1 md:py-2"
+                            className="text-xs w-full md:w-auto py-2 bg-mindmirror-primary hover:bg-mindmirror-accent text-white max-md:py-1"
                           >
                             {savingStates[index] ? '저장 중...' : '답변 저장'}
                           </Button>
                         ) : (
-                          <div className="flex flex-col md:flex-row gap-1 md:gap-2 w-full md:w-auto">
+                          <div className="flex flex-col md:flex-row gap-2 w-full md:w-auto max-md:gap-1">
                             <Button
                               size="sm"
                               variant="outline"
                               onClick={() => toggleEditMode(index)}
-                              className="text-xs w-full md:w-auto py-1 md:py-2"
+                              className="text-xs w-full md:w-auto py-2 border-slate-300 text-slate-600 hover:bg-slate-50 max-md:py-1"
                             >
                               수정하기
                             </Button>
-                            <Badge variant="default" className="bg-gray-100 text-gray-700 text-xs px-2 py-1 self-start md:self-center">
+                            <span className="text-xs text-slate-500 py-2 px-3 self-start md:self-center">
                               ✓ 저장됨
-                            </Badge>
+                            </span>
                           </div>
                         )}
                       </div>
@@ -299,13 +282,14 @@ const ReflectionQuestions = ({ questions, emotions, aiAnalysisId, className = ""
           </div>
         ))}
         
+        {/* 완료 메시지 - 단순화 */}
         {answeredQuestions.size === questions.length && questions.length > 0 && (
-          <div className="mt-3 md:mt-6 p-3 md:p-4 bg-gray-50 border-0 md:border border-gray-200 rounded-none md:rounded-lg text-center">
-            <p className="text-xs md:text-sm font-medium text-gray-700 mb-1">
+          <div className="mt-6 p-4 text-center border-t border-slate-200 max-md:mt-4 max-md:p-3 max-md:mx-3">
+            <p className="text-sm font-medium text-slate-700 mb-1 max-md:text-xs">
               🎉 모든 질문에 답변하셨네요!
             </p>
-            <p className="text-xs text-gray-600">
-              자신을 깊이 돌아보는 시간을 가져주셔서 감사합니다. 이런 성찰이 더 나은 내일을 만들어갈 거예요.
+            <p className="text-xs text-slate-600">
+              자신을 깊이 돌아보는 시간을 가져주셔서 감사합니다.
             </p>
           </div>
         )}

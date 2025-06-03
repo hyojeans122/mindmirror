@@ -49,42 +49,59 @@ const EncouragementMessage: React.FC<EncouragementMessageProps> = ({
   }, []);
 
   return (
-    <Card 
-      className={`
-        relative overflow-hidden transition-all duration-700 ease-out
-        ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
-        border-gray-200 bg-gray-50
-        hover:shadow-md hover:bg-gray-100 transform transition-all
-      `}
-    >
-      <CardContent className="p-6">
-        <div className="flex items-start space-x-4">
-          {/* 격려 아이콘 - 톤다운된 색상 */}
-          <div className="flex-shrink-0 p-3 rounded-full bg-white border border-gray-200">
-            <IconComponent className="w-6 h-6 text-gray-500" />
+    <Card className="border-0 md:border rounded-none md:rounded-lg p-3 md:p-6 mx-0 bg-gradient-to-br from-slate-50 to-blue-50/30">
+      <CardContent className="p-0 space-y-3 md:space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-start gap-3 md:gap-4">
+          {/* 아이콘 섹션 - 모바일에서 중앙 정렬 */}
+          <div className="flex-shrink-0 flex justify-center sm:justify-start">
+            <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-slate-100 flex items-center justify-center">
+              <IconComponent className="w-5 h-5 md:w-6 md:h-6 text-slate-600" />
+            </div>
           </div>
           
-          {/* 격려 메시지 내용 */}
-          <div className="flex-1">
-            <div className="mb-2">
-              <h4 className="text-sm font-medium text-gray-500 uppercase tracking-wide">
+          {/* 메시지 콘텐츠 - 모바일 완전 최적화 */}
+          <div className="flex-1 min-w-0 space-y-2 md:space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+              <h3 className="text-sm md:text-base font-medium text-slate-700 text-center sm:text-left">
                 오늘을 위한 격려
-              </h4>
+              </h3>
+              <span className="text-xs text-slate-500 text-center sm:text-right">
+                {new Date().toLocaleDateString('ko-KR', { 
+                  month: 'long', 
+                  day: 'numeric',
+                  weekday: 'short'
+                })}
+              </span>
             </div>
             
-            <p className="text-base leading-relaxed font-medium text-gray-700">
+            {/* 격려 메시지 - 줄바꿈 최적화 */}
+            <p className="text-xs md:text-sm text-slate-600 leading-relaxed break-words text-center sm:text-left">
               {message}
             </p>
             
-            {/* 감정 기반 추가 메시지 */}
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <p className="text-sm text-gray-500 italic">
-                {emotions.length > 0 
-                  ? `${emotions[0].name}을/를 느끼는 당신에게 전하는 마음입니다 💝`
-                  : "당신의 하루를 응원합니다 🌟"
-                }
-              </p>
-            </div>
+            {/* 감정 리스트 - 모바일에서 가로 최적화 */}
+            {emotions && emotions.length > 0 && (
+              <div className="pt-2 md:pt-3 border-t border-slate-200/50">
+                <p className="text-xs text-slate-500 mb-2 text-center sm:text-left">
+                  오늘 발견된 감정들
+                </p>
+                <div className="flex flex-wrap gap-1 md:gap-2 justify-center sm:justify-start">
+                  {emotions.slice(0, 4).map((emotion, index) => (
+                    <span 
+                      key={index}
+                      className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-slate-100 text-slate-600 border border-slate-200/50"
+                    >
+                      {emotion.name}
+                    </span>
+                  ))}
+                  {emotions.length > 4 && (
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-slate-100 text-slate-500 border border-slate-200/50">
+                      +{emotions.length - 4}개 더
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </CardContent>

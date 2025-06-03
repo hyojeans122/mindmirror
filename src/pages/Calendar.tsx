@@ -1,18 +1,19 @@
-import { useState, useEffect } from "react";
-import { format } from "date-fns";
-import { ko } from "date-fns/locale";
-import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { Button } from "@/components/ui/button";
-import { CalendarIcon, BookOpen, Brain, Sparkles, FileText } from "lucide-react";
-import Layout from "@/components/Layout";
-import LoadingOverlay from "@/components/LoadingOverlay";
-import { getDiaryByDate, getDiaryDates, getDiariesByDate } from '@/services/diary';
+import React, { useState, useEffect } from 'react';
+import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, isSameMonth, isSameDay, eachDayOfInterval } from 'date-fns';
+import { ko } from 'date-fns/locale';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon2, Plus } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import Layout from '@/components/Layout';
+import AIAnalysis from '@/components/AIAnalysis';
+import LoadingOverlay from '@/components/LoadingOverlay';
+import DiaryDetailModal from '@/components/DiaryDetailModal';
+import { getDiariesByDateRange } from '@/services/diary';
 import { getAIAnalysisByDiaryId } from '@/services/aiAnalysisService';
 import { analyzeJournal } from '@/services/aiService';
-import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
-import AIAnalysis, { AIAnalysisResult } from '@/components/AIAnalysis';
 import type { Database } from '@/integrations/supabase/types';
+import type { AIAnalysisResult } from '@/components/AIAnalysis';
 
 // MindMirror 스타일 캘린더 페이지 - 날짜별 일기 조회 및 AI 분석
 // Difficulty: Mid
@@ -20,82 +21,117 @@ import type { Database } from '@/integrations/supabase/types';
 
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
+// 확장된 일기 타입 (is_analyzed 필드 포함)
+interface ExtendedDiaryRow extends DiaryRow {
+  is_analyzed?: boolean;
+}
+
 const Calendar = () => {
-  const [date, setDate] = useState<Date | undefined>(new Date());
-  const [selectedEntry, setSelectedEntry] = useState<DiaryRow | null>(null);
-  const [selectedDiaries, setSelectedDiaries] = useState<DiaryRow[]>([]);
+  const [currentDate, setCurrentDate] = useState<Date>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
+  const [diariesByDate, setDiariesByDate] = useState<Record<string, ExtendedDiaryRow[]>>({});
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [analysisResult, setAnalysisResult] = useState<AIAnalysisResult | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [showAnalysisModal, setShowAnalysisModal] = useState<boolean>(false);
   const [currentAnalysisId, setCurrentAnalysisId] = useState<string | null>(null);
-  const [diaryDates, setDiaryDates] = useState<Date[]>([]);
+  
+  // 일기 상세 모달 상태
+  const [selectedDiary, setSelectedDiary] = useState<ExtendedDiaryRow | null>(null);
+  const [showDiaryModal, setShowDiaryModal] = useState<boolean>(false);
+  
   const { user } = useAuth();
   const { toast } = useToast();
-  
-  const handleDateChange = async (newDate: Date | undefined) => {
-    setDate(newDate);
-    setAnalysisResult(null); // 날짜 변경 시 분석 결과 초기화
-    setCurrentAnalysisId(null); // 분석 ID도 초기화
-    
-    if (newDate) {
-      setIsLoading(true);
-      try {
-        const dateKey = format(newDate, "yyyy-MM-dd");
-        const diaries = await getDiariesByDate(dateKey);
-        setSelectedDiaries(diaries);
-        
-        // 첫 번째 일기를 기본 선택으로 설정 (AI 분석 호환성을 위해)
-        const firstDiary = diaries.length > 0 ? diaries[0] : null;
-        setSelectedEntry(firstDiary);
-        
-        // 첫 번째 일기가 있으면 AI 분석 결과도 조회
-        if (firstDiary) {
-          try {
-            const savedAnalysisData = await getAIAnalysisByDiaryId(firstDiary.id);
-            if (savedAnalysisData) {
-              setAnalysisResult(savedAnalysisData.result);
-              setCurrentAnalysisId(savedAnalysisData.analysisId);
-              console.log('✅ 저장된 AI 분석 결과 로드 완료');
-            } else {
-              console.log('📭 저장된 AI 분석 결과 없음');
-            }
-          } catch (analysisError) {
-            console.error('AI 분석 결과 조회 오류:', analysisError);
-            // 분석 결과 조회 실패는 치명적이지 않으므로 계속 진행
-          }
-        }
-      } catch (error) {
-        console.error('일기 조회 오류:', error);
-        setSelectedEntry(null);
-        setSelectedDiaries([]);
-        setAnalysisResult(null);
-        setCurrentAnalysisId(null);
-      } finally {
-        setIsLoading(false);
-      }
-    } else {
-      setSelectedEntry(null);
-      setSelectedDiaries([]);
-      setAnalysisResult(null);
-      setCurrentAnalysisId(null);
+
+  // 캘린더에 표시할 모든 날짜들 생성 (현재 월 + 앞뒤 여백)
+  const calendarDays = eachDayOfInterval({
+    start: startOfWeek(startOfMonth(currentDate)),
+    end: endOfWeek(endOfMonth(currentDate))
+  });
+
+  // 월 변경 함수들
+  const goToPreviousMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+  };
+
+  const goToNextMonth = () => {
+    setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+  };
+
+  const goToCurrentMonth = () => {
+    const today = new Date();
+    setCurrentDate(today);
+    setSelectedDate(today);
+  };
+
+  // 날짜 클릭 핸들러
+  const handleDateClick = (clickedDate: Date) => {
+    setSelectedDate(clickedDate);
+  };
+
+  // 일기 카드 클릭 핸들러
+  const handleDiaryClick = async (diary: ExtendedDiaryRow) => {
+    // AI 분석 여부 확인
+    try {
+      const analysisData = await getAIAnalysisByDiaryId(diary.id);
+      const extendedDiary = {
+        ...diary,
+        is_analyzed: !!analysisData
+      };
+      setSelectedDiary(extendedDiary);
+      setShowDiaryModal(true);
+    } catch (error) {
+      console.error('분석 상태 확인 오류:', error);
+      // 오류가 발생해도 모달은 표시 (분석 버튼은 안 보임)
+      setSelectedDiary({ ...diary, is_analyzed: false });
+      setShowDiaryModal(true);
     }
   };
 
-  // AI 분석 실행
-  const handleAnalyzeDiary = async () => {
-    if (!selectedEntry || !user) return;
+  // 현재 월의 일기들 로드
+  const loadDiariesForCurrentMonth = async () => {
+    if (!user) return;
+    
+    setIsLoading(true);
+    try {
+      const startDate = format(startOfMonth(currentDate), 'yyyy-MM-dd');
+      const endDate = format(endOfMonth(currentDate), 'yyyy-MM-dd');
+      
+      // 월 전체 기간의 일기들을 한번에 조회
+      const monthDiaries = await getDiariesByDateRange(startDate, endDate);
+      
+      // 날짜별로 그룹화
+      const groupedDiaries: Record<string, ExtendedDiaryRow[]> = {};
+      monthDiaries.forEach(diary => {
+        const dateKey = diary.entry_date;
+        if (!groupedDiaries[dateKey]) {
+          groupedDiaries[dateKey] = [];
+        }
+        groupedDiaries[dateKey].push(diary as ExtendedDiaryRow);
+      });
+      
+      setDiariesByDate(groupedDiaries);
+    } catch (error) {
+      console.error('월별 일기 조회 오류:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // AI 분석 처리
+  const handleAnalyze = async (text: string, diaryId?: string) => {
+    if (!user || !diaryId) return;
     
     setIsAnalyzing(true);
     try {
-      const result = await analyzeJournal(selectedEntry.content, selectedEntry.id, user.id);
+      const result = await analyzeJournal(text, diaryId, user.id);
       setAnalysisResult(result);
-      setCurrentAnalysisId(selectedEntry.id);
+      setCurrentAnalysisId(diaryId);
       setShowAnalysisModal(true);
       
       toast({
         title: "AI 분석 완료! 🧠",
-        description: "일기에 대한 감정 분석과 성찰 질문이 생성되고 저장되었습니다.",
+        description: "일기에 대한 감정 분석과 성찰 질문이 생성되었습니다.",
       });
     } catch (error) {
       console.error('AI 분석 오류:', error);
@@ -109,226 +145,198 @@ const Calendar = () => {
     }
   };
 
-  // 저장된 AI 분석 결과 보기
-  const handleViewAnalysis = () => {
-    if (analysisResult) {
-      setShowAnalysisModal(true);
-    }
-  };
-
-  // 일기가 작성된 날짜들 조회
+  // 컴포넌트 마운트 시 및 월 변경 시 일기 로드
   useEffect(() => {
-    const loadDiaryDates = async () => {
-      if (!user) return;
-      
-      try {
-        const dateStrings = await getDiaryDates();
-        // 문자열 날짜들을 Date 객체로 변환
-        const dates = dateStrings.map(dateStr => new Date(dateStr + 'T00:00:00')); // 시간대 문제 방지
-        setDiaryDates(dates);
-        console.log('로드된 일기 날짜들:', dates); // 디버깅용
-      } catch (error) {
-        console.error('일기 날짜 조회 오류:', error);
-      }
-    };
+    loadDiariesForCurrentMonth();
+  }, [user, currentDate]);
 
-    loadDiaryDates();
-  }, [user]);
+  // 비회원용 빈 상태 컴포넌트
+  const GuestEmptyState = () => (
+    <div className="text-center py-8 max-md:py-6">
+      <CalendarIcon2 className="h-16 w-16 text-gray-300 mx-auto mb-4 max-md:h-12 max-md:w-12" />
+      <h3 className="text-lg font-semibold text-gray-700 mb-2 max-md:text-base">아직 기록된 일기가 없습니다</h3>
+      <p className="text-gray-500 text-sm max-md:text-xs mb-4">
+        로그인하고 첫 번째 일기를 작성해보세요
+      </p>
+      <Button 
+        onClick={() => window.location.href = '/auth'}
+        className="bg-mindmirror-navy hover:bg-mindmirror-navy/90 max-md:text-sm"
+      >
+        <Plus className="h-4 w-4 mr-2" />
+        일기 작성하러 가기
+      </Button>
+    </div>
+  );
 
-  // 특정 날짜에 일기가 있는지 확인하는 함수
-  const hasDiaryOnDate = (date: Date): boolean => {
-    return diaryDates.some(diaryDate => 
-      format(diaryDate, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
-    );
-  };
-
-  useEffect(() => {
-    if (date) {
-      handleDateChange(date);
-    }
-  }, []);
-  
   return (
     <Layout>
-      <div className="max-w-5xl mx-auto space-y-4 md:space-y-8 px-0 md:px-4">
-        {/* 페이지 헤더 - 모바일 패딩 최소화 */}
-        <div className="text-center space-y-2 px-2 md:px-0">
-          <h1 className="text-3xl md:text-4xl font-bold text-mindmirror-primary">캘린더</h1>
-          <p className="text-base md:text-lg text-mindmirror-text-light">
+      <div className="w-full mx-auto space-y-8 max-md:space-y-4 max-md:px-0">
+        {/* 페이지 헤더 */}
+        <div className="text-center space-y-2 max-md:px-3">
+          <h1 className="text-4xl font-bold text-mindmirror-primary max-md:text-3xl">캘린더</h1>
+          <p className="text-lg text-mindmirror-text-light max-md:text-base">
             지난 기록들을 돌아보며 마음의 변화를 느껴보세요
           </p>
         </div>
         
-        {/* 캘린더와 일기 내용 그리드 - 모바일 완전 최적화 */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 md:gap-6 lg:gap-8">
-          {/* 캘린더 섹션 - 모바일 완전 최적화 */}
+        {/* 캘린더와 일기 내용 그리드 */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 max-md:gap-0">
+          {/* 캘린더 섹션 */}
           <div className="lg:col-span-1">
-            <div className="mindmirror-card border-0 md:border rounded-none md:rounded-lg p-2 md:p-6 space-y-2 md:space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-base md:text-lg font-semibold text-mindmirror-text">
-                  {format(date || new Date(), "yyyy년 MMMM", { locale: ko })}
-                </h2>
-                <Button 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={() => handleDateChange(new Date())}
-                  className="mindmirror-btn-secondary text-xs md:text-sm px-2 md:px-3"
+            <div className="mindmirror-card rounded-lg p-6 space-y-4 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:mx-2 max-md:space-y-2">
+              <h2 className="text-xl font-semibold text-mindmirror-text text-center max-md:text-lg">
+                {format(currentDate, 'yyyy년 M월', { locale: ko })}
+              </h2>
+              
+              {/* 캘린더 네비게이션 */}
+              <div className="flex justify-between items-center px-4 max-md:px-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToPreviousMonth}
+                  className="p-2 max-md:p-1"
                 >
-                  <CalendarIcon className="mr-1 md:mr-2 h-3 w-3 md:h-4 md:w-4" />
+                  <ChevronLeft className="h-4 w-4 max-md:h-3 max-md:w-3" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToCurrentMonth}
+                  className="text-sm px-4 max-md:text-xs max-md:px-2"
+                >
                   오늘
                 </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={goToNextMonth}
+                  className="p-2 max-md:p-1"
+                >
+                  <ChevronRight className="h-4 w-4 max-md:h-3 max-md:w-3" />
+                </Button>
               </div>
-              
-              <CalendarComponent
-                mode="single"
-                selected={date}
-                onSelect={handleDateChange}
-                className="rounded-none md:rounded-lg border-0 md:border border-mindmirror-border/30 p-1 md:p-3 w-full"
-                locale={ko}
-                modifiers={{
-                  hasDiary: diaryDates // 일기가 있는 날짜들
-                }}
-                modifiersStyles={{
-                  hasDiary: {
-                    position: 'relative'
-                  }
-                }}
-                modifiersClassNames={{
-                  hasDiary: 'has-diary-dot'
-                }}
-              />
+
+              {/* 요일 헤더 */}
+              <div className="grid grid-cols-7 gap-0 border-b border-mindmirror-border/20 pb-2 max-md:pb-1">
+                {['일', '월', '화', '수', '목', '금', '토'].map((day, index) => (
+                  <div key={day} className="text-center py-2 max-md:py-1">
+                    <span className={`text-sm font-medium max-md:text-xs ${
+                      index === 0 ? 'text-red-500' : index === 6 ? 'text-blue-500' : 'text-mindmirror-text'
+                    }`}>
+                      {day}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* 캘린더 그리드 */}
+              <div className="grid grid-cols-7 gap-0">
+                {calendarDays.map((day, index) => {
+                  const dayStr = format(day, 'yyyy-MM-dd');
+                  const hasEntry = diariesByDate[dayStr]?.length > 0;
+                  const isToday = isSameDay(day, new Date());
+                  const isCurrentMonth = isSameMonth(day, currentDate);
+                  const isSelected = selectedDate && isSameDay(day, selectedDate);
+                  
+                  return (
+                    <div
+                      key={index}
+                      className={`
+                        relative aspect-square cursor-pointer border border-mindmirror-border/10 
+                        hover:bg-mindmirror-secondary/50 transition-colors flex items-center justify-center
+                        ${isToday ? 'bg-mindmirror-primary/10 border-mindmirror-primary/30' : ''}
+                        ${isSelected ? 'bg-mindmirror-primary/20 border-mindmirror-primary' : ''}
+                        ${!isCurrentMonth ? 'text-mindmirror-text-light/40' : 'text-mindmirror-text'}
+                        ${hasEntry ? 'has-diary-dot' : ''}
+                      `}
+                      onClick={() => handleDateClick(day)}
+                    >
+                      <span className={`text-sm ${isToday ? 'font-bold' : ''} max-md:text-xs`}>
+                        {format(day, 'd')}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
           
-          {/* 일기 내용 섹션 - 모바일 완전 최적화 */}
-          <div className="lg:col-span-2">
-            <div className="mindmirror-card border-0 md:border rounded-none md:rounded-lg p-2 md:p-6 space-y-4 md:space-y-6">
-              <div className="border-b border-mindmirror-border/20 pb-3 md:pb-4">
-                <h3 className="text-base md:text-xl font-semibold text-mindmirror-text">
-                  {date ? format(date, "PPP", { locale: ko }) : "날짜를 선택하세요"}
-                </h3>
-                <p className="text-sm md:text-base text-mindmirror-text-light mt-1">
-                  {isLoading 
-                    ? "일기를 불러오는 중..." 
-                    : selectedDiaries.length > 0
-                      ? `이 날의 기록 (${selectedDiaries.length}개)`
-                      : "선택한 날짜의 일기가 없습니다"
-                  }
-                </p>
+          {/* 일기 내용 및 작성 섹션 */}
+          <div className="lg:col-span-2 space-y-6 max-md:space-y-3 max-md:px-0">
+            {!user ? (
+              // 비회원 상태
+              <div className="mindmirror-card rounded-lg p-8 max-md:border-0 max-md:rounded-none max-md:p-6 max-md:mx-2">
+                <GuestEmptyState />
               </div>
-              
-              {isLoading ? (
-                <div className="flex justify-center items-center py-12 md:py-16">
-                  <div className="animate-spin rounded-full h-6 w-6 md:h-8 md:w-8 border-b-2 border-mindmirror-primary"></div>
-                </div>
-              ) : selectedDiaries.length > 0 ? (
-                <div className="space-y-4 md:space-y-6">
-                  {/* 일기 목록 */}
-                  {selectedDiaries.map((diary, index) => (
-                    <div key={diary.id} className="space-y-3 md:space-y-4">
-                      {/* 일기 내용 - 모바일 완전 최적화 */}
-                      <div className="bg-mindmirror-secondary/30 rounded-none md:rounded-lg p-3 md:p-6 border-0 md:border border-mindmirror-border/20">
-                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-3 md:mb-4 gap-2">
-                          <h4 className="text-base md:text-lg font-medium text-mindmirror-text">{diary.title}</h4>
-                          <span className="text-xs md:text-sm text-mindmirror-text-light">
-                            {format(new Date(diary.created_at), "PPP p", { locale: ko })}
-                          </span>
+            ) : selectedDate ? (
+              // 로그인 사용자 - 선택된 날짜의 일기들 표시
+              <div className="space-y-4 max-md:space-y-3">
+                <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:mx-2">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 max-md:gap-2 max-md:mb-3">
+                    <h3 className="text-xl font-semibold text-mindmirror-text max-md:text-lg">
+                      {format(selectedDate, 'M월 d일 (E)', { locale: ko })}
+                    </h3>
+                  </div>
+                  
+                  {(() => {
+                    const dayStr = format(selectedDate, 'yyyy-MM-dd');
+                    const dayDiaries = diariesByDate[dayStr] || [];
+                    
+                    if (dayDiaries.length === 0) {
+                      return (
+                        <div className="text-center py-12 text-mindmirror-text-light max-md:py-8">
+                          <CalendarIcon2 className="h-12 w-12 mx-auto mb-4 opacity-50 max-md:h-8 max-md:w-8 max-md:mb-3" />
+                          <p className="text-base max-md:text-sm">이 날에는 작성된 일기가 없습니다.</p>
+                          <p className="text-sm mt-2 max-md:text-xs max-md:mt-1">새로운 일기를 작성해보세요!</p>
                         </div>
-                        <div className="text-sm md:text-base text-mindmirror-text whitespace-pre-wrap leading-relaxed">
-                          {diary.content}
-                        </div>
-                      </div>
-                      
-                      {/* 첫 번째 일기에만 AI 분석 결과 표시 - 모바일 완전 최적화 */}
-                      {index === 0 && (
-                        <div className="bg-mindmirror-secondary/20 rounded-none md:rounded-lg p-3 md:p-6 border-0 md:border border-mindmirror-border/20">
-                          <div className="flex flex-col md:flex-row md:items-center justify-between mb-3 md:mb-4 gap-3">
-                            <h4 className="text-sm md:text-base font-medium text-mindmirror-text">AI 분석</h4>
-                            {analysisResult ? (
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={handleViewAnalysis}
-                                className="text-green-700 border-green-700 hover:bg-green-700 hover:text-white w-full md:w-auto text-xs md:text-sm py-2 md:py-2"
-                              >
-                                분석 보기
-                              </Button>
-                            ) : (
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={handleAnalyzeDiary}
-                                disabled={isAnalyzing}
-                                className="text-mindmirror-navy border-mindmirror-navy hover:bg-mindmirror-navy hover:text-white w-full md:w-auto text-xs md:text-sm py-2 md:py-2"
-                              >
-                                {isAnalyzing ? (
-                                  <>
-                                    <Brain className="mr-1 h-3 w-3 animate-pulse" />
-                                    분석 중...
-                                  </>
-                                ) : (
-                                  <>
-                                    <Sparkles className="mr-1 h-3 w-3" />
-                                    AI 분석
-                                  </>
-                                )}
-                              </Button>
-                            )}
-                          </div>
-                          
-                          {analysisResult ? (
-                            <div className="space-y-2 md:space-y-3">
-                              {/* 감정 태그들 */}
-                              <div className="flex flex-wrap gap-1 md:gap-2">
-                                {analysisResult.emotions.slice(0, 3).map((emotion, index) => (
-                                  <span 
-                                    key={index}
-                                    className="px-2 md:px-3 py-1 bg-mindmirror-primary/10 text-mindmirror-primary rounded-full text-xs md:text-sm font-medium"
-                                  >
-                                    {emotion.name}
-                                  </span>
-                                ))}
-                              </div>
-                              
-                              {/* 요약 미리보기 */}
-                              <p className="text-xs md:text-sm text-mindmirror-text-light leading-relaxed">
-                                {analysisResult.summary.length > 100 
-                                  ? analysisResult.summary.substring(0, 100) + "..." 
-                                  : analysisResult.summary
-                                }
-                              </p>
-                              
-                              <p className="text-xs text-mindmirror-text-light/70">
-                                전체 분석 결과를 보려면 "분석 보기" 버튼을 클릭하세요.
-                              </p>
+                      );
+                    }
+                    
+                    return (
+                      <div className="space-y-4 max-md:space-y-2">
+                        {dayDiaries.map((diary) => (
+                          <div 
+                            key={diary.id} 
+                            className="border border-mindmirror-border/30 rounded-lg p-4 hover:border-mindmirror-border/50 transition-colors cursor-pointer hover:bg-gray-50 max-md:rounded-none max-md:p-2"
+                            onClick={() => handleDiaryClick(diary)}
+                          >
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-3 max-md:gap-2 max-md:mb-2">
+                              <h4 className="font-medium text-mindmirror-text text-base max-md:text-sm">
+                                {diary.title}
+                              </h4>
+                              <span className="text-sm text-mindmirror-text-light self-start md:self-center max-md:text-xs">
+                                {format(new Date(diary.created_at), 'HH:mm')}
+                              </span>
                             </div>
-                          ) : (
-                            <p className="text-xs md:text-sm text-mindmirror-text-light">
-                              이 일기에 대한 AI 감정 분석을 받아보세요. 감정 상태와 성찰 질문을 제공합니다.
+                            <p className="text-sm text-mindmirror-text leading-relaxed whitespace-pre-wrap line-clamp-3 max-md:text-xs">
+                              {diary.content.length > 100 ? 
+                                `${diary.content.substring(0, 100)}...` : 
+                                diary.content
+                              }
                             </p>
-                          )}
-                        </div>
-                      )}
-                      
-                      {/* 일기 사이 구분선 (마지막 일기가 아닌 경우) */}
-                      {index < selectedDiaries.length - 1 && (
-                        <div className="border-b border-mindmirror-border/10"></div>
-                      )}
-                    </div>
-                  ))}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-12 md:py-16 text-center space-y-3 md:space-y-4 px-2 md:px-0">
-                  <BookOpen className="h-12 w-12 md:h-16 md:w-16 text-mindmirror-text-light" />
-                  <div className="space-y-2">
-                    <h4 className="text-lg md:text-xl font-semibold text-mindmirror-text">일기가 없습니다</h4>
-                    <p className="text-sm md:text-base text-mindmirror-text-light max-w-md">
-                      선택한 날짜에 작성된 일기가 없습니다. 다른 날짜를 선택하거나 새 일기를 작성해보세요.
+              </div>
+            ) : (
+              // 로그인 사용자 - 기본 상태 (날짜 선택 유도)
+              <div className="mindmirror-card rounded-lg p-8 max-md:border-0 max-md:rounded-none max-md:p-6 max-md:mx-2">
+                <div className="text-center space-y-4 max-md:space-y-3">
+                  <CalendarIcon2 className="h-16 w-16 mx-auto text-mindmirror-text-light opacity-50 max-md:h-12 max-md:w-12" />
+                  <div>
+                    <h3 className="text-xl font-medium text-mindmirror-text mb-2 max-md:text-lg max-md:mb-1">
+                      날짜를 선택해주세요
+                    </h3>
+                    <p className="text-base text-mindmirror-text-light max-md:text-sm">
+                      캘린더에서 날짜를 클릭하면 해당 날의 일기를 확인하거나 새로 작성할 수 있습니다.
                     </p>
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -336,13 +344,13 @@ const Calendar = () => {
       {/* 전역 로딩 오버레이 */}
       <LoadingOverlay isVisible={isAnalyzing} message="AI 분석 중입니다..." />
       
-      {/* AI 분석 결과 모달 - 모바일 완전 최적화 */}
+      {/* AI 분석 결과 모달 - 모바일에서 화면 꽉 채우기 */}
       {showAnalysisModal && analysisResult && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-0 md:p-4 z-50">
-          <div className="bg-white rounded-none md:rounded-lg w-full h-full md:w-auto md:h-auto md:max-w-4xl md:max-h-[90vh] overflow-y-auto">
-            <div className="p-3 md:p-6">
-              <div className="flex justify-between items-center mb-3 md:mb-4">
-                <h2 className="text-lg md:text-2xl font-bold text-mindmirror-navy">AI 분석 결과</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50 max-md:p-0">
+          <div className="bg-white rounded-lg w-auto h-auto max-w-4xl max-h-[90vh] overflow-y-auto max-md:w-screen max-md:h-screen max-md:rounded-none max-md:max-w-none max-md:max-h-none">
+            <div className="p-6 max-md:p-3 max-md:h-full max-md:flex max-md:flex-col">
+              <div className="flex justify-between items-center mb-4 max-md:mb-3">
+                <h2 className="text-2xl font-bold text-mindmirror-navy max-md:text-lg">AI 분석 결과</h2>
                 <Button 
                   variant="ghost" 
                   size="sm"
@@ -352,15 +360,26 @@ const Calendar = () => {
                   ✕
                 </Button>
               </div>
-              <AIAnalysis 
-                result={analysisResult} 
-                onBack={() => setShowAnalysisModal(false)}
-                isLoading={false}
-                aiAnalysisId={currentAnalysisId || undefined}
-              />
+              <div className="max-md:flex-1 max-md:overflow-y-auto">
+                <AIAnalysis 
+                  result={analysisResult} 
+                  onBack={() => setShowAnalysisModal(false)}
+                  isLoading={false}
+                  aiAnalysisId={currentAnalysisId || undefined}
+                />
+              </div>
             </div>
           </div>
         </div>
+      )}
+      
+      {/* 일기 상세 보기 모달 */}
+      {showDiaryModal && selectedDiary && (
+        <DiaryDetailModal
+          diary={selectedDiary}
+          isOpen={showDiaryModal}
+          onClose={() => setShowDiaryModal(false)}
+        />
       )}
     </Layout>
   );

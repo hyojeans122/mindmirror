@@ -68,7 +68,10 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
 
   // 감정 데이터 로딩
   const loadEmotionData = async () => {
-    if (!user) return;
+    if (!user) {
+      setIsLoading(false);
+      return;
+    }
     
     setIsLoading(true);
     setError(null);
@@ -93,6 +96,28 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
   const timeSeriesData = generateTimeSeriesData(emotionData);
   const distributionData = generateDistributionData(emotionData);
   const moodTrend = analyzeMoodTrend(emotionData);
+
+  // 비회원용 빈 상태 컴포넌트
+  const GuestEmptyState = () => (
+    <div className="text-center py-12">
+      <div className="mindmirror-card max-w-md mx-auto p-8">
+        <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-blue-100 to-purple-100 rounded-full flex items-center justify-center">
+          <span className="text-2xl">📊</span>
+        </div>
+        <h3 className="text-xl font-semibold text-mindmirror-text mb-3">감정 분석 대시보드</h3>
+        <p className="text-mindmirror-text-light mb-6 leading-relaxed">
+          로그인하고 일기를 작성하면<br />
+          AI가 분석한 감정 패턴을 확인할 수 있어요
+        </p>
+        <Button 
+          onClick={() => window.location.href = '/auth'}
+          className="mindmirror-btn"
+        >
+          일기 작성하러 가기
+        </Button>
+      </div>
+    </div>
+  );
 
   // 로딩 상태
   if (isLoading) {
@@ -133,7 +158,7 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
 
   return (
     <Layout>
-      <div className="max-w-6xl mx-auto px-3 md:px-6 py-8 space-y-6">
+      <div className="max-w-6xl mx-auto py-8 space-y-6">
         {/* 헤더 영역 */}
         <div className="space-y-6">
           {onBack && (
@@ -151,7 +176,7 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
           
           <div className="text-center space-y-3">
             <h1 className="text-2xl md:text-3xl font-bold text-mindmirror-text">
-              감정 분석 대시보드
+              분석 대시보드
             </h1>
             <p className="text-mindmirror-text-light">
               AI가 분석한 나의 감정 패턴을 확인해보세요
@@ -183,37 +208,20 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
         </div>
 
         {/* 데이터가 없는 경우 */}
-        {emotionData.length === 0 && (
-          <div className="text-center py-12">
-            <div className="mindmirror-card max-w-md mx-auto p-8">
-              <h3 className="text-xl font-semibold text-mindmirror-text mb-3">아직 감정 데이터가 없어요</h3>
-              <p className="text-mindmirror-text-light mb-6 leading-relaxed">
-                일기를 작성하고 AI 분석을 받으면<br />
-                감정 패턴을 확인할 수 있어요
-              </p>
-              <Button 
-                onClick={() => window.location.href = '/'}
-                className="mindmirror-btn"
-              >
-                일기 쓰러 가기
-              </Button>
-            </div>
-          </div>
+        {!user ? (
+          <GuestEmptyState />
+        ) : emotionData.length === 0 && (
+          <GuestEmptyState />
         )}
 
         {emotionData.length > 0 && (
           <>
             {/* 주요 통계 카드들 - 모바일 최적화 */}
-            <div className="grid grid-cols-3 gap-3 md:gap-6">
+            <div className="grid grid-cols-2 gap-3 md:gap-6">
               <div className="mindmirror-card md:border border-0 rounded-lg md:rounded-lg rounded-none p-4 md:p-6 text-center">
                 <p className="text-2xl md:text-3xl font-bold text-mindmirror-text mb-1">{emotionData.length}</p>
                 <p className="text-sm text-mindmirror-text-light">총 일기 수</p>
                 <p className="text-xs text-mindmirror-text-light/70 mt-1">(AI 분석 완료)</p>
-              </div>
-              
-              <div className="mindmirror-card md:border border-0 rounded-lg md:rounded-lg rounded-none p-4 md:p-6 text-center">
-                <p className="text-2xl md:text-3xl font-bold text-mindmirror-primary mb-1">{moodTrend.positiveRatio}%</p>
-                <p className="text-sm text-mindmirror-text-light">긍정 감정</p>
               </div>
               
               <div className="mindmirror-card md:border border-0 rounded-lg md:rounded-lg rounded-none p-4 md:p-6 text-center">
@@ -318,6 +326,75 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
                     </div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* 한주 이벤트 요약 섹션 */}
+            <div className="mindmirror-card md:border border-0 rounded-lg md:rounded-lg rounded-none p-6">
+              <div className="text-center mb-6">
+                <h2 className="text-xl font-semibold text-mindmirror-text mb-2">한주 이벤트 요약</h2>
+                <p className="text-mindmirror-text-light">이번 주 기록한 내용을 바탕으로 주요 이벤트를 정리했어요</p>
+              </div>
+              
+              <div className="space-y-4">
+                {/* 이번 주 데이터가 있는 경우 */}
+                {(() => {
+                  const oneWeekAgo = new Date();
+                  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+                  const thisWeekData = emotionData.filter(item => new Date(item.date) >= oneWeekAgo);
+                  
+                  if (thisWeekData.length === 0) {
+                    return (
+                      <div className="text-center py-8">
+                        <p className="text-mindmirror-text-light">이번 주에 작성된 일기가 없습니다.</p>
+                        <p className="text-sm text-mindmirror-text-light mt-1">일기를 작성하면 주간 이벤트 요약을 확인할 수 있어요!</p>
+                      </div>
+                    );
+                  }
+                  
+                  return (
+                    <>
+                      {/* 주요 이벤트 타임라인 */}
+                      <div className="space-y-3">
+                        <h3 className="text-sm font-medium text-mindmirror-text mb-3">📅 이번 주 주요 순간들</h3>
+                        {thisWeekData.slice(0, 5).map((dayData, index) => (
+                          <div key={index} className="flex items-start gap-3 p-3 bg-mindmirror-bg rounded-lg">
+                            <div className="flex-shrink-0">
+                              <div className="text-sm font-medium text-mindmirror-text mb-1">
+                                {format(new Date(dayData.date), 'M.d', { locale: ko })}
+                              </div>
+                              <div className="text-xs text-mindmirror-text-light">
+                                {format(new Date(dayData.date), 'EEEE', { locale: ko })}
+                              </div>
+                              {dayData.emotions && dayData.emotions.length > 0 && (
+                                <span className="text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded mt-1 inline-block">
+                                  {dayData.emotions[0]}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm text-mindmirror-text leading-relaxed font-medium">
+                                {/* AI 분석 결과의 오늘의 요약 내용 표시 */}
+                                {dayData.analysis?.behaviorSummary || (dayData.emotions && dayData.emotions.length > 0 ? 
+                                  `${dayData.emotions[0]}을(를) 느꼈던 하루` :
+                                  '감정을 기록한 하루'
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      {thisWeekData.length > 5 && (
+                        <div className="text-center pt-3">
+                          <p className="text-xs text-mindmirror-text-light">
+                            외 {thisWeekData.length - 5}일 더 기록됨
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
           </>

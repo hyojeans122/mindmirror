@@ -105,3 +105,4 @@ out/
 # Added by Claude Task Master
 # Environment variables
 # OS specific
+.vercel

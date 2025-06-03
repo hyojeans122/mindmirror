@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Clock, CheckCircle, PenTool, RefreshCw, BookOpen, ChevronDown, Loader2 } from "lucide-react";
+import { Sparkles, Clock, CheckCircle, PenTool, RefreshCw, BookOpen, ChevronDown, Loader2, LogIn } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { createDiary, getTodayDateString, getDiariesByDate, getTodayDiariesCount } from '@/services/diary';
 import { getRandomTopic, getMultipleTopics, getTimeBasedTopic } from '@/services/topicRecommendationService';
 import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import type { Database } from '@/integrations/supabase/types';
@@ -22,6 +23,56 @@ interface SimpleJournalEntryProps {
   isLoading: boolean;
   onDiaryCreated?: () => void;
 }
+
+// 비회원용 서비스 소개 섹션 컴포넌트
+// AI 일기 서비스의 핵심 기능 3가지를 간단히 소개
+const ServiceIntroSection = () => (
+  <div className="bg-gradient-to-br from-blue-50 to-indigo-100 rounded-xl p-6 mb-8">
+    <div className="text-center mb-6">
+      <h2 className="text-xl font-bold text-gray-800 mb-2">✨ MindMirror와 함께하는 AI 일기</h2>
+      <p className="text-gray-600 text-sm">당신의 마음을 들여다보는 특별한 경험</p>
+    </div>
+    
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* 기능 1: AI 일기 작성 */}
+      <div className="text-center p-4 bg-white/70 rounded-lg">
+        <div className="w-12 h-12 mx-auto mb-3 bg-blue-100 rounded-full flex items-center justify-center">
+          <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+          </svg>
+        </div>
+        <h3 className="font-medium text-gray-800 mb-1">자유로운 기록</h3>
+        <p className="text-xs text-gray-600">언제든 마음의 소리를 편안하게 적어보세요</p>
+      </div>
+
+      {/* 기능 2: AI 감정 분석 */}
+      <div className="text-center p-4 bg-white/70 rounded-lg">
+        <div className="w-12 h-12 mx-auto mb-3 bg-green-100 rounded-full flex items-center justify-center">
+          <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </div>
+        <h3 className="font-medium text-gray-800 mb-1">AI 감정 분석</h3>
+        <p className="text-xs text-gray-600">당신의 감정을 AI가 세심하게 분석해드려요</p>
+      </div>
+
+      {/* 기능 3: 성찰 질문 */}
+      <div className="text-center p-4 bg-white/70 rounded-lg">
+        <div className="w-12 h-12 mx-auto mb-3 bg-purple-100 rounded-full flex items-center justify-center">
+          <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <h3 className="font-medium text-gray-800 mb-1">깊은 성찰</h3>
+        <p className="text-xs text-gray-600">맞춤형 질문으로 내면을 더 깊이 탐구해보세요</p>
+      </div>
+    </div>
+
+    <div className="text-center mt-6">
+      <p className="text-xs text-gray-500">🔒 로그인하면 모든 기능을 안전하게 이용할 수 있어요</p>
+    </div>
+  </div>
+);
 
 const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJournalEntryProps) => {
   const [text, setText] = useState("");
@@ -42,6 +93,7 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
   const [expandedDiaries, setExpandedDiaries] = useState<Set<string>>(new Set());
 
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   // 오늘 일기들 확인
   useEffect(() => {
@@ -94,6 +146,16 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
       return null;
     }
 
+    if (!user) {
+      toast({
+        title: "로그인이 필요해요! 🔐",
+        description: "소중한 기록을 안전하게 저장하려면 로그인해주세요.",
+        variant: "destructive",
+      });
+      navigate('/login');
+      return null;
+    }
+
     setIsSaving(true);
     try {
       const diaryData = {
@@ -106,11 +168,6 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
 
       const savedDiary = await createDiary(diaryData);
       
-      toast({
-        title: "일기가 저장되었습니다",
-        description: "AI 분석을 시작합니다.",
-      });
-
       localStorage.removeItem("journalDraft");
       
       // 일기 목록 업데이트
@@ -150,6 +207,16 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
         description: "AI 분석을 위해 최소 50자 이상 작성해주세요.",
         variant: "destructive",
       });
+      return;
+    }
+
+    if (!user) {
+      toast({
+        title: "AI 분석을 위해 로그인해주세요! 🧠",
+        description: "맞춤형 감정 분석과 성찰 질문을 받으려면 로그인이 필요해요.",
+        variant: "destructive",
+      });
+      navigate('/login');
       return;
     }
 
@@ -196,206 +263,207 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-0 md:px-6 py-2 md:py-8 space-y-3 md:space-y-6">
-      {/* 주제 추천 섹션 - 최상단으로 이동, 모바일 완전 최적화 */}
-      <div className="mindmirror-card border-0 md:border rounded-none md:rounded-lg p-2 md:p-6">
-        <div className="flex items-center justify-between mb-3 md:mb-4">
-          {/* "글감이 필요하신가요?" 텍스트 제거하고 추천 결과 표시 영역으로 변경 */}
+    <div className="w-full mx-auto px-6 py-8 space-y-6 max-md:px-0 max-md:py-2 max-md:space-y-3 max-md:w-screen max-md:-mx-4" style={{margin: '0 auto'}}>
+      {/* 비회원일 때만 서비스 소개 섹션 표시 */}
+      {!user && <ServiceIntroSection />}
+
+      {/* 주제 추천 섹션 - 첫번째 섹션 */}
+      <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:mx-2">
+        <div className="flex items-center justify-between max-md:mb-3">
           {showTopicRecommendation && recommendedTopics.length > 0 ? (
-            <h4 className="text-xs md:text-sm font-medium text-mindmirror-text">추천 주제</h4>
+            <h4 className="text-sm font-medium text-mindmirror-text max-md:text-xs">추천 주제</h4>
           ) : (
             <div className="w-4"></div>
           )}
-          <div className="flex gap-1 md:gap-3">
+          <div className="flex gap-3 max-md:gap-1 items-center">
             <Button
               variant="outline"
               size="sm"
               onClick={handleGetTopicRecommendation}
-              className="text-mindmirror-text hover:text-mindmirror-primary border-mindmirror-border/50 hover:border-mindmirror-primary/50 text-xs px-2 py-1 md:px-3 md:py-2"
+              className="px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7"
             >
-              <Sparkles className="h-3 w-3 mr-1" />
               주제 추천
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleGetRandomTopic}
-              className="text-mindmirror-text hover:text-mindmirror-primary border-mindmirror-border/50 hover:border-mindmirror-primary/50 text-xs px-2 py-1 md:px-3 md:py-2"
+              className="px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7"
             >
-              <RefreshCw className="h-3 w-3 mr-1" />
               랜덤 주제
             </Button>
           </div>
         </div>
 
-        {/* 추천 주제 목록 또는 선택된 주제 - 모바일 완전 최적화 */}
+        {/* 주제 추천 결과 표시 */}
         {showTopicRecommendation && (
-          <div className="space-y-1 md:space-y-2 pt-2 md:pt-3 border-t border-mindmirror-border/20">
-            {selectedTopic ? (
-              // 선택된 주제 표시
-              <div className="p-2 md:p-4 border border-mindmirror-primary/30 rounded-none md:rounded-md bg-mindmirror-primary/5">
-                <div className="flex justify-between items-center">
-                  <p className="text-xs md:text-sm text-mindmirror-text flex-1 pr-2">
-                    {selectedTopic}
-                  </p>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedTopic('');
-                      setShowTopicRecommendation(false);
-                    }}
-                    className="text-mindmirror-text-light ml-2 flex-shrink-0 p-1 md:p-2"
-                  >
-                    ✕
-                  </Button>
-                </div>
+          <div className="space-y-3 max-md:space-y-2 mt-4 max-md:mt-3">
+            {/* 선택된 주제 표시 */}
+            {selectedTopic && (
+              <div className="p-3 bg-mindmirror-secondary rounded-md border border-mindmirror-border max-md:p-2">
+                <p className="text-sm text-mindmirror-text max-md:text-xs">
+                  {selectedTopic}
+                </p>
               </div>
-            ) : recommendedTopics.length > 0 ? (
-              // 추천 주제 목록
-              <>
-                {recommendedTopics.map((topicData, index) => (
-                  <div
+            )}
+
+            {/* 추천 주제 목록 */}
+            {recommendedTopics.length > 0 && (
+              <div className="space-y-2 max-md:space-y-1">
+                {recommendedTopics.map((item, index) => (
+                  <button
                     key={index}
-                    className="p-2 md:p-3 border border-mindmirror-border/30 rounded-none md:rounded-md cursor-pointer hover:border-mindmirror-primary/50 transition-colors group"
-                    onClick={() => handleSelectTopic(topicData.topic)}
+                    onClick={() => handleSelectTopic(item.topic)}
+                    className="w-full text-left p-3 bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-colors max-md:p-2"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs md:text-sm text-mindmirror-text group-hover:text-mindmirror-primary transition-colors flex-1">
-                        {topicData.topic}
-                      </p>
-                      <span className="ml-2 text-xs text-mindmirror-text-light bg-mindmirror-bg border border-mindmirror-border/30 px-1 md:px-2 py-1 rounded-full flex-shrink-0">
-                        {topicData.category}
-                      </span>
+                    <div className="text-sm max-md:text-xs">
+                      <span className="font-medium text-mindmirror-accent">{item.category}</span>
+                      <p className="text-mindmirror-text mt-1">{item.topic}</p>
                     </div>
-                  </div>
+                  </button>
                 ))}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowTopicRecommendation(false)}
-                  className="w-full text-mindmirror-text-light text-xs md:text-sm py-1 md:py-2"
-                >
-                  닫기
-                </Button>
-              </>
-            ) : null}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* 일기 작성 영역 - 모바일에서 가로 확장 완전 최대화 */}
-      <div className="mindmirror-card border-0 md:border rounded-none md:rounded-lg p-0 md:p-6 space-y-4 md:space-y-6">
-        {/* 헤더 - 아이콘 제거, 모바일 최적화 */}
-        <div className="flex items-center gap-2 md:gap-3 p-2 md:p-0 pb-3 md:pb-4 border-b border-mindmirror-border/20">
-          <h3 className="text-base md:text-lg font-semibold text-mindmirror-text">
-            {todayDiaries.length > 0 ? `오늘의 ${todayDiaries.length + 1}번째 기록` : '오늘의 기록'}
-          </h3>
-        </div>
-
-        {/* 텍스트 영역 - 모바일에서 가로 확장 완전 최대화 */}
-        <div className="relative px-0 md:px-0">
-          <Textarea
-            ref={textareaRef}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="오늘 하루는 어떠셨나요?&#10;&#10;느꼈던 감정이나 특별했던 순간, 생각해본 일들을 자유롭게 적어보세요. 길게 쓰셔도 좋고, 짧게 쓰셔도 좋습니다.&#10;&#10;여기는 오직 당신만의 공간입니다."
-            className="min-h-[300px] md:min-h-[400px] resize-none border-0 bg-transparent text-sm md:text-base leading-relaxed placeholder:text-mindmirror-text-light/60 focus:border-0 focus:ring-0 focus:outline-none transition-colors rounded-none w-full p-2 md:p-0"
-            disabled={isLoading || isSaving}
-          />
-        </div>
-
-        {/* 상태 표시 - 모바일 최적화 */}
-        <div className="flex items-center gap-2 md:gap-4 text-xs md:text-sm px-2 md:px-0">
-          {!isReadyForAnalysis && (
-            <>
-              <span className="text-mindmirror-text-light">{wordCount}자</span>
-              <span className="text-mindmirror-text-light">
-                AI 분석을 위해 50자 이상 작성해주세요
-              </span>
-            </>
-          )}
-        </div>
-
-        {/* 액션 버튼 - 아이콘 제거, 모바일 최적화 */}
-        <div className="flex justify-center pt-2 md:pt-4 px-2 md:px-0">
-          <Button
-            onClick={handleAnalyze}
-            disabled={!isReadyForAnalysis || isLoading || isSaving}
-            size="lg"
-            className="w-full max-w-md bg-mindmirror-primary hover:bg-mindmirror-accent text-white font-medium py-3 px-4 md:px-6 rounded-lg transition-colors text-sm md:text-base"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="w-3 h-3 md:w-4 md:h-4 mr-2 animate-spin" />
-                분석 중...
-              </>
-            ) : isSaving ? (
-              <>
-                <Loader2 className="w-3 h-3 md:w-4 md:h-4 mr-2 animate-spin" />
-                저장 중...
-              </>
-            ) : (
-              'AI 분석하기'
+      {/* 메인 텍스트 영역 - 두번째 섹션 (글쓰기) */}
+      <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-0 max-md:mx-0">
+        <div className="space-y-4 max-md:space-y-3 max-md:px-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-medium text-mindmirror-text max-md:text-base">
+              {user ? `오늘 ${todayDiariesCount + 1}번째 기록` : '일기 작성하기'}
+            </h2>
+            {wordCount < 50 && (
+              <div className="flex items-center gap-2 text-sm text-mindmirror-text-light max-md:gap-1 max-md:text-xs">
+                <span>{wordCount}자</span>
+              </div>
             )}
-          </Button>
+          </div>
+          
+          {/* 텍스트 영역 - 모바일에서 화면 전체 가로 확장 */}
+          <div className="w-full max-md:px-0">
+            <Textarea
+              ref={textareaRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={
+                selectedTopic 
+                  ? `선택한 주제에 대해 자유롭게 써보세요: ${selectedTopic}`
+                  : "오늘 하루는 어떠셨나요? 무엇이든 자유롭게 써보세요..."
+              }
+              className="w-full min-h-[500px] resize-none border focus:ring-0 focus:border-mindmirror-primary focus:outline-none focus-visible:ring-offset-0 text-base leading-relaxed px-4 py-4 bg-white max-md:min-h-[calc(100vh-350px)] max-md:border-0 max-md:focus:ring-0 max-md:focus:border-0 max-md:focus:outline-none max-md:text-sm max-md:px-4 max-md:py-3 max-md:bg-transparent max-md:w-screen max-md:rounded-none"
+              style={{
+                '--tw-ring-offset-width': '0px',
+                'outline': '1px solid transparent',
+                'outlineOffset': '2px'
+              } as React.CSSProperties}
+              disabled={isLoading}
+            />
+          </div>
+          
+          {/* 하단 버튼들 - AI분석이 위, 저장하기가 아래 */}
+          <div className="flex flex-col gap-3 max-md:gap-2">
+            <Button
+              onClick={handleAnalyze}
+              disabled={!isReadyForAnalysis || isLoading || isSaving}
+              className="w-full bg-mindmirror-primary hover:bg-mindmirror-accent text-white text-base py-3 disabled:opacity-50 disabled:cursor-not-allowed max-md:text-sm max-md:py-2"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  저장 중...
+                </>
+              ) : isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  분석 중...
+                </>
+              ) : (
+                <>
+                  {!user ? (
+                    <>
+                      <LogIn className="w-4 h-4 mr-2" />
+                      로그인하여 AI 분석하기
+                    </>
+                  ) : isReadyForAnalysis ? (
+                    'AI 분석하기'
+                  ) : (
+                    'AI 분석 (50자 이상 필요)'
+                  )}
+                </>
+              )}
+            </Button>
+            
+            <Button
+              variant="outline"
+              onClick={handleSaveDiary}
+              disabled={text.trim().length === 0 || isSaving || isLoading}
+              className="w-full border-mindmirror-border text-mindmirror-text hover:bg-mindmirror-secondary text-base py-3 max-md:text-sm max-md:py-2"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  저장 중...
+                </>
+              ) : (
+                <>
+                  {!user ? (
+                    <>
+                      <LogIn className="w-4 h-4 mr-2" />
+                      로그인하여 저장하기
+                    </>
+                  ) : (
+                    '저장하기'
+                  )}
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* 오늘 작성한 일기들 섹션 - 최하단, 모바일 완전 최적화 */}
+      {/* 오늘 작성한 일기들 요약 - 세번째 섹션 */}
       {todayDiaries.length > 0 && (
-        <div className="mindmirror-card border-0 md:border rounded-none md:rounded-lg p-2 md:p-6">
-          <div className="flex items-center gap-2 mb-3 md:mb-4">
-            <BookOpen className="h-3 w-3 md:h-4 md:w-4 text-mindmirror-text-light" />
-            <h4 className="text-xs md:text-sm font-medium text-mindmirror-text">
-              오늘 작성한 일기 ({todayDiaries.length}개)
-            </h4>
-          </div>
-          <div className="space-y-2 md:space-y-3">
-            {todayDiaries.map((diary) => {
-              const isExpanded = expandedDiaries.has(diary.id);
-              return (
-                <div key={diary.id} className="border border-mindmirror-border/30 rounded-none md:rounded-md">
-                  <div 
-                    className="p-2 md:p-3 cursor-pointer hover:bg-mindmirror-bg/50 transition-colors"
-                    onClick={() => toggleDiaryExpansion(diary.id)}
-                  >
-                    <div className="flex items-center justify-between mb-1 md:mb-2">
-                      <h5 className="text-xs md:text-sm font-medium text-mindmirror-text">{diary.title}</h5>
-                      <div className="flex items-center gap-1 md:gap-2">
-                        <span className="text-xs text-mindmirror-text-light">
-                          {format(new Date(diary.created_at), 'HH:mm', { locale: ko })}
-                        </span>
-                        <ChevronDown className={`h-3 w-3 text-mindmirror-text-light transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                      </div>
-                    </div>
-                    {!isExpanded && (
-                      <p className="text-xs text-mindmirror-text-light line-clamp-2">
-                        {diary.content.length > 80 
-                          ? diary.content.substring(0, 80) + "..." 
-                          : diary.content
-                        }
-                      </p>
-                    )}
+        <div className="mindmirror-card rounded-lg p-6 max-md:border-0 max-md:rounded-none max-md:p-3 max-md:mx-2">
+          <h3 className="text-base font-medium text-mindmirror-text mb-3 max-md:text-sm max-md:mb-2">
+            오늘 작성한 일기 ({todayDiaries.length}개)
+          </h3>
+          <div className="space-y-2 max-md:space-y-1">
+            {todayDiaries.map((diary) => (
+              <div key={diary.id} className="border border-gray-200 rounded-md bg-gray-50">
+                <button
+                  onClick={() => toggleDiaryExpansion(diary.id)}
+                  className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-100 transition-colors max-md:p-2"
+                >
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-sm font-medium text-gray-900 truncate max-md:text-xs">
+                      {diary.title}
+                    </h4>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {format(new Date(diary.created_at), 'HH:mm', { locale: ko })} 작성
+                    </p>
                   </div>
-                  {isExpanded && (
-                    <div className="px-2 md:px-3 pb-2 md:pb-3 border-t border-mindmirror-border/20">
-                      <div className="pt-2 md:pt-3 text-xs md:text-sm text-mindmirror-text leading-relaxed whitespace-pre-wrap">
-                        {diary.content}
-                      </div>
-                      <div className="flex justify-between items-center mt-2 md:mt-3 pt-1 md:pt-2 border-t border-mindmirror-border/10">
-                        <span className="text-xs text-mindmirror-text-light">
-                          {diary.content.length}자
-                        </span>
-                        <span className="text-xs text-mindmirror-text-light">
-                          {format(new Date(diary.created_at), 'yyyy.MM.dd HH:mm', { locale: ko })}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                  <ChevronDown 
+                    className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ml-2 ${
+                      expandedDiaries.has(diary.id) ? 'transform rotate-180' : ''
+                    }`} 
+                  />
+                </button>
+                
+                {expandedDiaries.has(diary.id) && (
+                  <div className="px-3 pb-3 border-t border-gray-200 max-md:px-2 max-md:pb-2">
+                    <p className="text-sm text-gray-700 leading-relaxed mt-2 whitespace-pre-wrap max-md:text-xs">
+                      {diary.content.length > 200 
+                        ? `${diary.content.substring(0, 200)}...` 
+                        : diary.content
+                      }
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         </div>
       )}

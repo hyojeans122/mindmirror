@@ -320,7 +320,9 @@ const NotificationSettings: React.FC = () => {
         <CardContent>
           {!permissionGranted ? (
             <div className="text-center py-6">
-              <BellOff className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+              <div className="h-12 w-12 text-gray-400 mx-auto mb-4 flex items-center justify-center">
+                <BellOff className="h-8 w-8" />
+              </div>
               <h3 className="text-lg font-semibold mb-2">알림 권한이 필요합니다</h3>
               <p className="text-gray-600 mb-4">
                 일기 작성 알림을 받으려면 브라우저 알림 권한을 허용해주세요.
@@ -333,7 +335,6 @@ const NotificationSettings: React.FC = () => {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-green-600" />
                   <span className="text-sm font-medium">알림 권한 허용됨</span>
                 </div>
                 <Badge variant="secondary" className="bg-green-100 text-green-800">
@@ -345,6 +346,7 @@ const NotificationSettings: React.FC = () => {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 {Object.entries(messageTypeConfig).map(([type, config]) => {
                   const IconComponent = config.icon;
+                  
                   return (
                     <Button
                       key={type}
@@ -353,7 +355,6 @@ const NotificationSettings: React.FC = () => {
                       onClick={() => handleTestNotification(type as NotificationMessage['type'])}
                       className="flex items-center gap-1"
                     >
-                      <TestTube className="h-3 w-3" />
                       <IconComponent className="h-3 w-3" />
                       {config.label}
                     </Button>
@@ -380,10 +381,11 @@ const NotificationSettings: React.FC = () => {
                 <DialogTrigger asChild>
                   <Button
                     size="sm"
-                    className="bg-mindmirror-navy hover:bg-mindmirror-navy/90"
+                    className="bg-mindmirror-navy hover:bg-mindmirror-navy/90 max-md:text-xs max-md:px-2"
                   >
                     <Plus className="h-4 w-4 mr-1" />
-                    새 알림 추가
+                    <span className="max-md:hidden">새 알림 추가</span>
+                    <span className="md:hidden">추가</span>
                   </Button>
                 </DialogTrigger>
               </Dialog>
@@ -393,14 +395,13 @@ const NotificationSettings: React.FC = () => {
             {preferences.length === 0 ? (
               <div className="text-center py-8">
                 <Clock className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">설정된 알림이 없습니다</h3>
-                <p className="text-gray-600 mb-4">
+                <h3 className="text-lg font-semibold mb-2 max-md:text-base">설정된 알림이 없습니다</h3>
+                <p className="text-gray-600 mb-4 max-md:text-sm">
                   첫 번째 알림을 추가해서 일기 작성 습관을 만들어보세요.
                 </p>
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-sm">
                   <div className="flex items-start gap-2">
-                    <div className="text-blue-600 mt-0.5">💡</div>
-                    <div className="text-blue-800">
+                    <div className="text-blue-800 max-md:text-xs">
                       <strong>알림 설정은 브라우저별로 저장됩니다.</strong><br />
                       다른 브라우저나 기기에서는 알림을 다시 설정해야 합니다.
                     </div>
@@ -424,39 +425,44 @@ const NotificationSettings: React.FC = () => {
                   return (
                     <div
                       key={preference.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
+                      className="flex flex-col md:flex-row md:items-center justify-between p-4 border rounded-lg gap-3 md:gap-4"
                     >
-                      <div className="flex items-center gap-4">
+                      <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
                         <div className="flex items-center gap-2">
                           <Clock className="h-4 w-4 text-gray-500" />
-                          <span className="font-medium">{formatTime(preference.time)}</span>
+                          <span className="font-medium text-sm md:text-base">{formatTime(preference.time)}</span>
                         </div>
                         
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-gray-500" />
-                          <span className="text-sm text-gray-600">
+                          <span className="text-xs md:text-sm text-gray-600">
                             {formatDays(preference.days)}
                           </span>
                         </div>
                         
-                        <Badge className={config.color}>
+                        <Badge className={`${config.color} text-xs`}>
                           <IconComponent className="h-3 w-3 mr-1" />
                           {config.label}
                         </Badge>
                       </div>
                       
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={preference.enabled}
-                          onCheckedChange={(enabled) => 
-                            handleTogglePreference(preference.id, enabled)
-                          }
-                        />
+                      <div className="flex items-center justify-between md:justify-end gap-3">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-gray-600 md:hidden">
+                            {preference.enabled ? '활성화' : '비활성화'}
+                          </span>
+                          <Switch
+                            checked={preference.enabled}
+                            onCheckedChange={(enabled) => 
+                              handleTogglePreference(preference.id, enabled)
+                            }
+                          />
+                        </div>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleDeletePreference(preference.id)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 p-2"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

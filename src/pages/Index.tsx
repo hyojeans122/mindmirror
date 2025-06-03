@@ -56,7 +56,7 @@ const Index = () => {
   if (!user) {
     return (
       <Layout>
-        <div className="max-w-4xl mx-auto text-center space-y-12">
+        <div className="mx-auto text-center space-y-12">
           {/* 메인 헤딩 */}
           <div className="space-y-8">
             <h1 className="text-4xl md:text-5xl font-light text-mindmirror-text leading-tight">
@@ -108,7 +108,7 @@ const Index = () => {
   // 로그인된 사용자를 위한 일기 작성 페이지
   return (
     <Layout>
-      <div className="max-w-4xl mx-auto">
+      <div className="mx-auto">
         {view === 'journal' ? (
           <SimpleJournalEntry 
             onAnalyze={handleAnalyzeJournal} 

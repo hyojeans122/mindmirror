@@ -2,7 +2,7 @@
   <!-- Logo Circle -->
   <rect x="0" y="0" width="60" height="60" rx="15" fill="#1E293B"/>
   <circle cx="30" cy="30" r="12" fill="white"/>
-  
+ 
   <!-- Text -->
   <text x="75" y="39" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="24" font-weight="400" fill="#1E293B">MindMirror</text>
 </svg> 

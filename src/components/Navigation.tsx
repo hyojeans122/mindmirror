@@ -7,16 +7,50 @@ import { cn } from "@/lib/utils";
 // Difficulty: Easy
 // Learning Keywords: React Router, Authentication Context, Active Link Styling, Responsive Design, MindMirror Style
 
+export const SidebarNavigation = ({ onLinkClick }: { onLinkClick?: () => void }) => {
+  const { user } = useAuth();
+  const location = useLocation();
+
+  const isActive = (path: string) => location.pathname === path;
+
+  const navItems = [
+    { path: "/", icon: Home, label: "기록하기" },
+    { path: "/calendar", icon: CalendarDays, label: "캘린더" },
+    { path: "/diary", icon: BookOpen, label: "내 일기" },
+    { path: "/dashboard", icon: BarChart3, label: "분석대시보드" },
+    { path: "/settings", icon: Settings, label: "설정" },
+  ];
+
+  return (
+    <div className="space-y-2">
+      {navItems.map(({ path, icon: Icon, label }) => (
+        <Link 
+          key={path}
+          to={path}
+          onClick={onLinkClick}
+          className={cn(
+            "flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+            isActive(path) 
+              ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
+              : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
+          )}
+        >
+          <Icon className="h-4 w-4" />
+          <span>{label}</span>
+        </Link>
+      ))}
+    </div>
+  );
+};
+
 const Navigation = () => {
   const { user } = useAuth();
   const location = useLocation();
 
   const isActive = (path: string) => location.pathname === path;
 
-  if (!user) return null; // 비로그인 사용자에게는 네비게이션 숨김
-
   return (
-    <nav className="py-4 border-b border-mindmirror-border/30 backdrop-blur-sm bg-white/30 relative z-10">
+    <nav className="hidden md:block py-4 border-b border-mindmirror-border/30 backdrop-blur-sm bg-white/30 relative z-10">
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex justify-center">
           <div className="flex items-center gap-8">
@@ -30,86 +64,64 @@ const Navigation = () => {
               )}
             >
               <Home className="h-4 w-4" />
-              <span className="hidden sm:inline">홈</span>
+              <span className="hidden sm:inline">기록하기</span>
             </Link>
             
-            <Link 
-              to="/calendar"
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                isActive("/calendar") 
-                  ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
-                  : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
-              )}
-            >
-              <CalendarDays className="h-4 w-4" />
-              <span className="hidden sm:inline">캘린더</span>
-            </Link>
-            
-            <Link 
-              to="/diary"
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                isActive("/diary") 
-                  ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
-                  : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
-              )}
-            >
-              <BookOpen className="h-4 w-4" />
-              <span className="hidden sm:inline">내 일기</span>
-            </Link>
-            
-            <Link 
-              to="/dashboard"
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                isActive("/dashboard") 
-                  ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
-                  : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
-              )}
-            >
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">감정 분석</span>
-            </Link>
-            
-            <Link 
-              to="/trend"
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                isActive("/trend") 
-                  ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
-                  : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
-              )}
-            >
-              <TrendingUp className="h-4 w-4" />
-              <span className="hidden sm:inline">감정 트렌드</span>
-            </Link>
-            
-            <Link 
-              to="/profile"
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                isActive("/profile") 
-                  ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
-                  : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
-              )}
-            >
-              <User className="h-4 w-4" />
-              <span className="hidden sm:inline">프로필</span>
-            </Link>
-            
-            <Link 
-              to="/settings"
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                isActive("/settings") 
-                  ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
-                  : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
-              )}
-            >
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">설정</span>
-            </Link>
+            {user && (
+              <>
+                <Link 
+                  to="/calendar"
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                    isActive("/calendar") 
+                      ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
+                      : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
+                  )}
+                >
+                  <CalendarDays className="h-4 w-4" />
+                  <span className="hidden sm:inline">캘린더</span>
+                </Link>
+                
+                <Link 
+                  to="/diary"
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                    isActive("/diary") 
+                      ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
+                      : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
+                  )}
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span className="hidden sm:inline">내 일기</span>
+                </Link>
+                
+                <Link 
+                  to="/dashboard"
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                    isActive("/dashboard") 
+                      ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
+                      : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
+                  )}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  <span className="hidden sm:inline">분석대시보드</span>
+                </Link>
+                
+                <Link 
+                  to="/settings"
+                  className={cn(
+                    "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200",
+                    isActive("/settings") 
+                      ? "bg-mindmirror-primary text-white shadow-lg shadow-mindmirror-primary/20" 
+                      : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50"
+                  )}
+                >
+                  <Settings className="h-4 w-4" />
+                  <span className="hidden sm:inline">설정</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>

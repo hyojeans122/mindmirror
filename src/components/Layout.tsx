@@ -33,7 +33,7 @@ const Layout: React.FC<LayoutProps> = ({
       <Header />
       
       <main className={cn(
-        "flex-grow w-full mx-auto px-4 py-8 relative",
+        "flex-grow w-full mx-auto py-8 relative",
         maxWidthClasses[maxWidth],
         className
       )}>

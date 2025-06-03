@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import Layout from "@/components/Layout";
 import LoadingOverlay from "@/components/LoadingOverlay";
+import DiaryDetailModal from "@/components/DiaryDetailModal";
 import { getDiaries } from '@/services/diary';
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -37,6 +38,11 @@ const Diary = () => {
   const [analysisResult, setAnalysisResult] = useState<AIAnalysisResult | null>(null);
   const [showAnalysis, setShowAnalysis] = useState<boolean>(false);
   const [currentAnalysisId, setCurrentAnalysisId] = useState<string | null>(null);
+  
+  // 일기 상세 모달 상태
+  const [selectedDiary, setSelectedDiary] = useState<ExtendedDiaryRow | null>(null);
+  const [showDiaryModal, setShowDiaryModal] = useState<boolean>(false);
+  
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -83,6 +89,14 @@ const Diary = () => {
       loadDiaries(1, true);
     }
   }, [user]);
+
+  // 모바일 CSS 클래스 추가/제거
+  useEffect(() => {
+    document.body.classList.add('diary-list-mobile');
+    return () => {
+      document.body.classList.remove('diary-list-mobile');
+    };
+  }, []);
 
   // 검색 필터링
   const filteredDiaries = diaries.filter(diary => {
@@ -177,6 +191,31 @@ const Diary = () => {
     return content.length > 100 ? content.substring(0, 100) + "..." : content;
   };
 
+  // 일기 카드 클릭 핸들러
+  const handleDiaryClick = async (diary: ExtendedDiaryRow) => {
+    // AI 분석 여부 확인 (이미 DB에서 가져온 is_analyzed 값 사용)
+    setSelectedDiary(diary);
+    setShowDiaryModal(true);
+  };
+
+  // 비회원용 빈 상태 컴포넌트
+  const GuestEmptyState = () => (
+    <div className="text-center py-12 max-md:py-8">
+      <BookOpen className="h-20 w-20 text-gray-300 mx-auto mb-6 max-md:h-16 max-md:w-16 max-md:mb-4" />
+      <h3 className="text-2xl font-semibold text-gray-700 mb-4 max-md:text-xl max-md:mb-3">아직 작성된 일기가 없습니다</h3>
+      <p className="text-gray-500 mb-6 max-md:text-sm max-md:mb-4">
+        MindMirror와 함께 첫 번째 일기를 작성해보세요.<br />
+        AI가 당신의 감정을 분석하고 성찰 질문을 제공합니다.
+      </p>
+      <Link to="/auth">
+        <Button className="bg-mindmirror-navy hover:bg-mindmirror-navy/90 max-md:text-sm">
+          <Plus className="h-4 w-4 mr-2" />
+          일기 작성하러 가기
+        </Button>
+      </Link>
+    </div>
+  );
+
   // 로딩 스켈레톤
   const LoadingSkeleton = () => (
     <div className="space-y-4">
@@ -208,85 +247,79 @@ const Diary = () => {
       <div className="space-y-6">
         {/* 헤더 */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-mindmirror-navy flex items-center gap-2">
-              <BookOpen className="h-8 w-8" />
+          <div className="text-center w-full">
+            <h1 className="text-3xl font-bold text-mindmirror-navy">
               내 일기
             </h1>
             <p className="text-mindmirror-navy/70 mt-1">
               지금까지 작성한 일기들을 확인해보세요
             </p>
           </div>
-          <Link to="/">
-            <Button className="bg-mindmirror-navy hover:bg-mindmirror-navy/90">
-              <Plus className="mr-2 h-4 w-4" />
-              새 일기 작성
-            </Button>
-          </Link>
         </div>
 
         {/* 검색 및 필터 */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                <Input
-                  placeholder="일기 제목이나 내용으로 검색..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
+        {user && (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1 relative">
+                  <Input
+                    placeholder="일기 제목이나 내용으로 검색..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="w-32">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="newest">최신순</SelectItem>
+                      <SelectItem value="oldest">오래된순</SelectItem>
+                      <SelectItem value="title">제목순</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <Select value={sortBy} onValueChange={setSortBy}>
-                  <SelectTrigger className="w-32">
-                    <Filter className="mr-2 h-4 w-4" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="newest">최신순</SelectItem>
-                    <SelectItem value="oldest">오래된순</SelectItem>
-                    <SelectItem value="title">제목순</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
 
         {/* 일기 목록 */}
-        {isLoading && diaries.length === 0 ? (
+        {!user ? (
+          <Card>
+            <CardContent className="pt-6">
+              <GuestEmptyState />
+            </CardContent>
+          </Card>
+        ) : isLoading && diaries.length === 0 ? (
           <LoadingSkeleton />
         ) : sortedDiaries.length === 0 ? (
           <Card>
             <CardContent className="pt-6">
               <div className="text-center py-12">
-                <BookOpen className="h-16 w-16 mx-auto text-gray-300 mb-4" />
                 <h3 className="text-lg font-semibold text-gray-600 mb-2">
                   {searchTerm ? "검색 결과가 없습니다" : "아직 작성된 일기가 없습니다"}
                 </h3>
                 <p className="text-gray-500 mb-6">
                   {searchTerm 
                     ? "다른 검색어로 시도해보세요" 
-                    : "첫 번째 일기를 작성해보세요!"
+                    : "홈페이지에서 일기를 작성해보세요!"
                   }
                 </p>
-                {!searchTerm && (
-                  <Link to="/">
-                    <Button className="bg-mindmirror-navy hover:bg-mindmirror-navy/90">
-                      <Plus className="mr-2 h-4 w-4" />
-                      일기 작성하기
-                    </Button>
-                  </Link>
-                )}
               </div>
             </CardContent>
           </Card>
         ) : (
           <div className="space-y-4">
             {sortedDiaries.map((diary) => (
-              <Card key={diary.id} className="hover:shadow-md transition-shadow">
+              <Card 
+                key={diary.id} 
+                className="hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => handleDiaryClick(diary)}
+              >
                 <CardHeader>
                   <div className="flex justify-between items-start">
                     <div>
@@ -294,16 +327,8 @@ const Diary = () => {
                         {diary.title}
                       </CardTitle>
                       <CardDescription className="flex items-center gap-2 mt-1">
-                        <Calendar className="h-4 w-4" />
                         {format(new Date(diary.entry_date), "yyyy년 M월 d일 (E)", { locale: ko })}
                       </CardDescription>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {diary.is_analyzed && (
-                        <Badge variant="secondary" className="bg-green-100 text-green-700">
-                          AI 분석 완료
-                        </Badge>
-                      )}
                     </div>
                   </div>
                 </CardHeader>
@@ -329,12 +354,10 @@ const Diary = () => {
                         >
                           {analyzingDiary === diary.id ? (
                             <>
-                              <Brain className="mr-1 h-3 w-3 animate-pulse" />
                               분석 중...
                             </>
                           ) : (
                             <>
-                              <Sparkles className="mr-1 h-3 w-3" />
                               AI 분석
                             </>
                           )}
@@ -350,6 +373,7 @@ const Diary = () => {
                           className="text-green-700 border-green-700 hover:bg-green-700 hover:text-white"
                         >
                           분석 보기
+                          <ChevronRight className="w-3 h-3 ml-1" />
                         </Button>
                       )}
                     </div>
@@ -433,6 +457,15 @@ const Diary = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {/* 일기 상세 보기 모달 */}
+        {showDiaryModal && selectedDiary && (
+          <DiaryDetailModal
+            diary={selectedDiary}
+            isOpen={showDiaryModal}
+            onClose={() => setShowDiaryModal(false)}
+          />
         )}
       </div>
       

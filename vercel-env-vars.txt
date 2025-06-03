@@ -1,0 +1,43 @@
+=== Vercel 환경 변수 설정용 ===
+아래 내용을 복사해서 Vercel 프로젝트 설정 > Environment Variables에 붙여넣으세요.
+
+Environment: Production 선택
+
+--- 복사 시작 ---
+
+변수명: VITE_SUPABASE_URL
+값: https://auvlucrqmglxjuvagsvw.supabase.co
+
+변수명: VITE_SUPABASE_ANON_KEY  
+값: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF1dmx1Y3JxbWdseGp1dmFnc3Z3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDc5MTEyMTMsImV4cCI6MjA2MzQ4NzIxM30.wxdlV3m-BJzof3OggMaES8kD1uCFzqQvE0O98W9K1fI
+
+변수명: VITE_OPENAI_API_KEY
+값: [본인의 OpenAI API 키를 여기에 입력하세요 - sk-proj-... 형태]
+
+변수명: NODE_ENV
+값: production
+
+변수명: VITE_ENV  
+값: production
+
+변수명: VITE_LOG_LEVEL
+값: error
+
+--- 복사 끝 ---
+
+=== 설정 방법 ===
+
+1. https://vercel.com 로그인
+2. mindmirror 프로젝트 선택
+3. Settings 탭 클릭
+4. Environment Variables 메뉴 클릭
+5. Add New 버튼 클릭
+6. 위의 변수명과 값을 하나씩 입력
+7. Environment는 "Production" 선택
+8. Save 버튼 클릭
+9. 모든 변수 입력 후 Deployments 탭에서 "Redeploy" 실행
+
+=== 주의사항 ===
+- VITE_OPENAI_API_KEY는 본인의 실제 OpenAI API 키로 교체하세요
+- 모든 변수는 Production 환경에 설정하세요
+- 설정 완료 후 반드시 재배포하세요 

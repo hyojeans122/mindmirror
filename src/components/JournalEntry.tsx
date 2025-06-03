@@ -165,8 +165,8 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
       return;
     }
 
-    const saved = await handleSaveDiary();
-    if (!saved) return;
+      const saved = await handleSaveDiary();
+      if (!saved) return;
     
     onAnalyze(text);
   };
@@ -272,7 +272,7 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
   const currentStepData = steps[currentStep];
   const progress = getProgress();
 
-  return (
+    return (
     <div className="space-y-6">
       {/* 오늘 작성한 일기들 (있는 경우) */}
       {todayDiaries.length > 0 && (
@@ -306,12 +306,12 @@ const JournalEntry = ({ onAnalyze, isLoading }: JournalEntryProps) => {
                     <span className="text-xs text-gray-500">
                       {diary.content.length}자
                     </span>
-                  </div>
+            </div>
                 </div>
               ))}
-            </div>
-          </CardContent>
-        </Card>
+          </div>
+        </CardContent>
+      </Card>
       )}
 
       {/* 환영 메시지 */}

@@ -4,4 +4,4 @@ export default {
     tailwindcss: {}, // Tailwind CSS 스타일 처리
     autoprefixer: {}, // 브라우저 호환성을 위한 CSS 벤더 프리픽스 자동 추가
   },
-} 
+}

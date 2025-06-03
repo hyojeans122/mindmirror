@@ -86,10 +86,6 @@ const Auth = () => {
 
         if (newUser) {
           console.log("✅ 회원가입 성공:", newUser.email);
-          toast({
-            title: "회원가입 성공!",
-            description: "이메일 확인 후 로그인해주세요.",
-          });
           
           // 회원가입 성공 시 로그인 모드로 전환
           setIsSignUp(false);
@@ -107,11 +103,6 @@ const Auth = () => {
         if (loggedInUser && session) {
           console.log("✅ 로그인 성공:", loggedInUser.email);
           console.log("📝 세션 생성됨:", !!session);
-          
-          toast({
-            title: "로그인 성공!",
-            description: "환영합니다.",
-          });
           
           // AuthContext가 상태를 업데이트하면 자동으로 리디렉션됨
           // (위의 useEffect에서 user 상태 변경을 감지)
@@ -239,7 +230,7 @@ const Auth = () => {
   };
 
   return (
-    <Layout className="flex items-center justify-center min-h-screen py-12">
+    <Layout className="flex items-center justify-center min-h-screen py-12 max-md:py-4 px-5">
       <div className="w-full max-w-md space-y-8">
         {/* 브랜딩 헤더 */}
         <div className="text-center space-y-2">
@@ -367,7 +358,7 @@ const Auth = () => {
             
             <Button
               type="submit"
-              className="w-full mindmirror-btn"
+              className={`w-full mindmirror-btn ${isSignUp ? 'font-bold' : ''}`}
               disabled={isLoading || (isSignUp && (!fullName.trim() || (passwordStrength && !passwordStrength.isValid) || password !== confirmPassword))}
             >
               {isLoading ? (

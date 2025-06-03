@@ -12,7 +12,6 @@ import Auth from "./pages/Auth";
 import Calendar from "./pages/Calendar";
 import Diary from "./pages/Diary";
 import Privacy from "./pages/Privacy";
-import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import EmotionDashboard from "./pages/EmotionDashboard";
 import EmotionTrend from "./pages/EmotionTrend";
@@ -52,7 +51,6 @@ const App = () => {
           <Route path="/calendar" element={<Calendar />} />
             <Route path="/diary" element={<Diary />} />
           <Route path="/dashboard" element={<EmotionDashboard />} />
-          <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/trend" element={<EmotionTrend />} />

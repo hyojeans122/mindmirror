@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link } from "react-router-dom";
-import { User } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { User, Menu, X, Home, CalendarDays, BookOpen, BarChart3, TrendingUp, Settings } from "lucide-react";
+import { SidebarNavigation } from "./Navigation";
+import { cn } from "@/lib/utils";
 
-// MindMirror 스타일 헤더 컴포넌트 - 브랜딩, 날짜 표시, 사용자 정보
+// MindMirror 스타일 헤더 컴포넌트 - 브랜딩, 날짜 표시, 사용자 정보, 모바일 사이드바
 // Difficulty: Easy
 // Learning Keywords: React State, Date Formatting, Authentication Context, Conditional Rendering, MindMirror Design
 
 const Header = () => {
   const [date, setDate] = useState<string>("");
+  const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
   const { user, profile } = useAuth();
+  const location = useLocation();
   
   useEffect(() => {
     const now = new Date();
@@ -23,76 +27,118 @@ const Header = () => {
     
     setDate(now.toLocaleDateString('ko-KR', options));
   }, []);
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen(!isSidebarOpen);
+  };
+
+  const closeSidebar = () => {
+    setIsSidebarOpen(false);
+  };
+
+  const isActive = (path: string) => location.pathname === path;
+
+  // 데스크톱 네비게이션 메뉴 아이템들
+  const navItems = [
+    { path: "/", icon: Home, label: "홈" },
+    { path: "/calendar", icon: CalendarDays, label: "캘린더" },
+    { path: "/diary", icon: BookOpen, label: "내 일기" },
+    { path: "/dashboard", icon: BarChart3, label: "분석대시보드" },
+    { path: "/settings", icon: Settings, label: "설정" },
+  ];
   
   return (
-    <header className="py-6 px-6 border-b border-mindmirror-border/20 bg-white relative z-20">
-      <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="group flex items-center gap-3">
+    <>
+      <header className="py-6 px-6 border-b border-mindmirror-border/20 bg-white relative z-20">
+        <div className="max-w-5xl mx-auto flex justify-between items-center">
+          {/* 로고 */}
+          <Link to="/" className="flex items-center">
             <img 
-              src="/mindmirror-icon.svg" 
+              src="/mindmirror-logo.svg" 
               alt="MindMirror" 
-              className="w-8 h-8 transition-opacity duration-200 group-hover:opacity-80"
+              className="h-8 w-auto"
             />
-            <h1 className="text-lg font-normal text-mindmirror-text tracking-normal group-hover:text-mindmirror-accent transition-colors duration-200">
-              MindMirror
-            </h1>
           </Link>
-          
-          <div className="flex items-center gap-0">
-            {user ? (
-              <>
-                <Link to="/" className="p-3 hover:bg-mindmirror-secondary/30 transition-colors duration-200" title="홈">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-mindmirror-text-light">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                    <polyline points="9,22 9,12 15,12 15,22"/>
-                  </svg>
-                </Link>
-                <Link to="/calendar" className="p-3 hover:bg-mindmirror-secondary/30 transition-colors duration-200" title="캘린더">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-mindmirror-text-light">
-                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                    <line x1="16" y1="2" x2="16" y2="6"/>
-                    <line x1="8" y1="2" x2="8" y2="6"/>
-                    <line x1="3" y1="10" x2="21" y2="10"/>
-                  </svg>
-                </Link>
-                <Link to="/diary" className="p-3 hover:bg-mindmirror-secondary/30 transition-colors duration-200" title="내 일기">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-mindmirror-text-light">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                  </svg>
-                </Link>
-                <Link to="/dashboard" className="p-3 hover:bg-mindmirror-secondary/30 transition-colors duration-200" title="감정 분석">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-mindmirror-text-light">
-                    <path d="M3 3v18h18"/>
-                    <path d="m19 9-5 5-4-4-3 3"/>
-                  </svg>
-                </Link>
-                <Link to="/profile" className="p-3 hover:bg-mindmirror-secondary/30 transition-colors duration-200" title="프로필">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-mindmirror-text-light">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
-                  </svg>
-                </Link>
-                <Link to="/settings" className="p-3 hover:bg-mindmirror-secondary/30 transition-colors duration-200" title="설정">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-mindmirror-text-light">
-                    <circle cx="12" cy="12" r="3"/>
-                    <path d="M12 1v6m0 6v6m11-7h-6m-6 0H1"/>
-                  </svg>
-                </Link>
-              </>
-            ) : (
+
+          {/* 데스크톱 네비게이션 메뉴 */}
+          <nav className="hidden md:flex items-center gap-4">
+            {navItems.map(({ path, icon: Icon, label }) => (
               <Link 
-                to="/auth"
-                className="text-sm font-normal text-mindmirror-text-light hover:text-mindmirror-accent transition-colors px-3 py-2"
+                key={path}
+                to={path}
+                className={cn(
+                  "flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200",
+                  isActive(path) 
+                    ? "text-mindmirror-primary font-bold" 
+                    : "text-mindmirror-text-light hover:text-mindmirror-primary hover:bg-mindmirror-secondary/50 font-medium"
+                )}
               >
-                로그인
+                <Icon className="h-4 w-4 lg:hidden" />
+                <span>{label}</span>
               </Link>
-            )}
+            ))}
+          </nav>
+          
+          {/* 날짜 및 사용자 정보 */}
+          <div className="flex items-center gap-4">
+            {/* 날짜 표시 - 태블릿 이상에서만 */}
+            <div className="hidden lg:block text-right">
+              <p className="text-sm text-mindmirror-text-light">{date}</p>
+            </div>
+
+            {/* 모바일 햄버거 메뉴 */}
+            <div className="md:hidden">
+              <button
+                onClick={toggleSidebar}
+                className="p-2 text-mindmirror-text hover:text-mindmirror-primary transition-colors"
+              >
+                <Menu className="h-6 w-6" />
+              </button>
+            </div>
           </div>
         </div>
+      </header>
+
+      {/* 모바일 사이드바 오버레이 */}
+      {isSidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-30 md:hidden"
+          onClick={closeSidebar}
+        />
+      )}
+
+      {/* 모바일 사이드바 - 오른쪽에서 열리도록 수정 */}
+      <div className={`fixed right-0 top-0 h-full w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out z-40 md:hidden ${
+        isSidebarOpen ? 'translate-x-0' : 'translate-x-full'
+      }`}>
+        {/* 사이드바 헤더 */}
+        <div className="p-4 border-b border-mindmirror-border/20">
+          <div className="flex items-center justify-between">
+            <img 
+              src="/mindmirror-logo.svg" 
+              alt="MindMirror" 
+              className="h-8 w-auto"
+            />
+            <button
+              onClick={closeSidebar}
+              className="p-2 text-mindmirror-text hover:text-mindmirror-primary transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* 사이드바 날짜 */}
+        <div className="p-4 border-b border-mindmirror-border/10">
+          <p className="text-sm text-mindmirror-text-light">{date}</p>
+        </div>
+
+        {/* 모바일 네비게이션 */}
+        <nav className="p-4">
+          <SidebarNavigation onLinkClick={closeSidebar} />
+        </nav>
       </div>
-    </header>
+    </>
   );
 };
 
