@@ -25,6 +25,7 @@ const Auth = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [passwordStrength, setPasswordStrength] = useState<PasswordStrengthResult | null>(null);
+  const [showEmailVerification, setShowEmailVerification] = useState(false); // 이메일 인증 메시지 표시 상태
 
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -87,10 +88,22 @@ const Auth = () => {
         if (newUser) {
           console.log("✅ 회원가입 성공:", newUser.email);
           
-          // 회원가입 성공 시 로그인 모드로 전환
+          // 이메일 인증 메시지 표시
+          setShowEmailVerification(true);
+          
+          // 성공 토스트 메시지
+          toast({
+            title: "회원가입 완료",
+            description: "이메일로 인증 메일이 발송되었습니다. 메일함을 확인해주세요.",
+            variant: "default",
+          });
+          
+          // 즉시 로그인 모드로 전환
           setIsSignUp(false);
           setPassword("");
+          setConfirmPassword("");
           setFullName("");
+          setError("");
         }
       } else {
         console.log("🔄 로그인 시도:", email);
@@ -230,8 +243,8 @@ const Auth = () => {
   };
 
   return (
-    <Layout className="flex items-center justify-center min-h-screen py-12 max-md:py-4 px-5">
-      <div className="w-full max-w-md space-y-8">
+    <Layout maxWidth="md" centerContent>
+      <div className="w-full space-y-6">
         {/* 브랜딩 헤더 */}
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold text-mindmirror-primary">MindMirror</h1>
@@ -254,6 +267,19 @@ const Auth = () => {
               <AlertCircle size={20} className="flex-shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="text-sm font-medium leading-relaxed">{error}</p>
+              </div>
+            </div>
+          )}
+
+          {/* 이메일 인증 안내 메시지 */}
+          {showEmailVerification && (
+            <div className="flex items-start space-x-3 p-4 text-green-700 bg-green-50 border border-green-200 rounded-lg">
+              <CheckCircle size={20} className="flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-medium leading-relaxed">
+                  인증 메일이 발송되었습니다.<br />
+                  메일 인증을 완료한 후 로그인해주세요.
+                </p>
               </div>
             </div>
           )}
@@ -407,6 +433,7 @@ const Auth = () => {
                 setPassword("");
                 setConfirmPassword("");
                 setFullName("");
+                setShowEmailVerification(false); // 모드 전환 시 이메일 인증 메시지 숨김
               }}
               disabled={isLoading}
             >

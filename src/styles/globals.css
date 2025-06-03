@@ -1,0 +1,59 @@
+/* 모바일 최적화를 위한 기본 설정 */
+html, body {
+  /* 뷰포트 너비를 초과하는 콘텐츠 방지 */
+  max-width: 100%;
+  /* 가로 스크롤 방지 */
+  overflow-x: hidden;
+  /* 기본 여백 제거 */
+  margin: 0;
+  padding: 0;
+}
+
+/* 모든 컨테이너에 대한 기본 설정 */
+* {
+  /* 패딩과 보더를 요소의 크기에 포함 */
+  box-sizing: border-box;
+}
+
+/* 모바일에서 콘텐츠가 뷰포트를 벗어나지 않도록 설정 */
+.container, 
+main, 
+section {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+/* 이미지가 컨테이너를 벗어나지 않도록 설정 */
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 랜딩 페이지 스타일 */
+.mindmirror-card {
+  /* 카드 기본 스타일 */
+  background-color: white;
+  border-radius: 0.5rem;
+  padding: 2rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  /* 모바일 최적화 */
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+/* 랜딩 페이지 컨테이너 */
+.mx-auto {
+  /* 중앙 정렬 */
+  margin-left: auto;
+  margin-right: auto;
+  /* 최대 너비 설정 */
+  max-width: 1200px;
+  /* 모바일 패딩 */
+  padding: 0 1rem;
+  /* 가로 스크롤 방지 */
+  overflow-x: hidden;
+} 

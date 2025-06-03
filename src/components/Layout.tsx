@@ -11,12 +11,14 @@ interface LayoutProps {
   children: React.ReactNode;
   className?: string;
   maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl" | "full";
+  centerContent?: boolean;
 }
 
 const Layout: React.FC<LayoutProps> = ({ 
   children, 
   className,
-  maxWidth = "xl"
+  maxWidth = "xl",
+  centerContent = false
 }) => {
   const maxWidthClasses = {
     sm: "max-w-sm",
@@ -28,16 +30,22 @@ const Layout: React.FC<LayoutProps> = ({
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-mindmirror-gradient relative">
-      
+    <div className="flex flex-col min-h-screen bg-mindmirror-gradient relative overflow-x-hidden w-full">
       <Header />
       
       <main className={cn(
-        "flex-grow w-full mx-auto py-8 relative",
+        "flex-grow w-full mx-auto py-8 px-4 sm:px-6 relative",
+        "overflow-x-hidden",
+        centerContent && "flex items-center justify-center",
         maxWidthClasses[maxWidth],
         className
       )}>
-        {children}
+        <div className={cn(
+          "w-full max-w-full overflow-x-hidden",
+          centerContent && "flex items-center justify-center"
+        )}>
+          {children}
+        </div>
       </main>
       
       <Footer />
