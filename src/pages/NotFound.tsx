@@ -3,15 +3,14 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Home, ArrowLeft } from "lucide-react";
 
-// 404 페이지 - 1초 후 자동 리디렉션하며 수동 버튼도 제공
+// 404 페이지 - 5초 후 자동 리디렉션하며 즉시 버튼 표시
 // Difficulty: Easy
 // Learning Keywords: React Router, useNavigate, useEffect, 자동 리디렉션, 사용자 선택권
 
 const NotFound = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [countdown, setCountdown] = useState(1);
-  const [showButtons, setShowButtons] = useState(false);
+  const [countdown, setCountdown] = useState(5); // 5초로 변경
 
   useEffect(() => {
     console.error(
@@ -20,26 +19,20 @@ const NotFound = () => {
     );
   }, [location.pathname]);
 
-  // 1초 후 자동 리디렉션 (사용자가 버튼을 클릭하지 않은 경우)
+  // 5초 후 자동 리디렉션
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (countdown > 0) {
-        setCountdown(countdown - 1);
-      } else {
-        navigate('/', { replace: true });
-      }
+    const timer = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          navigate('/', { replace: true });
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
-    // 0.5초 후 버튼 표시
-    const buttonTimer = setTimeout(() => {
-      setShowButtons(true);
-    }, 500);
-
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(buttonTimer);
-    };
-  }, [countdown, navigate]);
+    return () => clearInterval(timer);
+  }, [navigate]);
 
   const handleGoHome = () => {
     navigate('/', { replace: true });
@@ -70,26 +63,25 @@ const NotFound = () => {
             </p>
           </div>
           
-          {showButtons && (
-            <div className="flex flex-col sm:flex-row gap-3 justify-center animate-fade-in">
-              <Button 
-                onClick={handleGoHome}
-                className="mindmirror-btn flex items-center gap-2"
-              >
-                <Home size={16} />
-                지금 메인페이지로 이동
-              </Button>
-              
-              <Button 
-                onClick={handleGoBack}
-                variant="outline"
-                className="mindmirror-btn-secondary flex items-center gap-2"
-              >
-                <ArrowLeft size={16} />
-                뒤로 가기
-              </Button>
-            </div>
-          )}
+          {/* 버튼을 즉시 표시 */}
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <Button 
+              onClick={handleGoHome}
+              className="mindmirror-btn flex items-center gap-2"
+            >
+              <Home size={16} />
+              지금 메인페이지로 이동
+            </Button>
+            
+            <Button 
+              onClick={handleGoBack}
+              variant="outline"
+              className="mindmirror-btn-secondary flex items-center gap-2"
+            >
+              <ArrowLeft size={16} />
+              뒤로 가기
+            </Button>
+          </div>
         </div>
       </div>
     </div>
