@@ -159,6 +159,37 @@ const Auth = () => {
     }
   };
 
+  // 체험하기 로그인 핸들러 (테스트 계정으로 자동 로그인)
+  const handleTestLogin = async () => {
+    setIsLoading(true);
+    setError("");
+
+    try {
+      const { user: loggedInUser, session } = await signIn({
+        email: "asd123pz@naver.com",
+        password: "l112233",
+      });
+
+      if (loggedInUser && session) {
+        toast({
+          title: "체험 계정 로그인 성공",
+          description: "테스트 계정으로 로그인되었습니다. 모든 기능을 체험해보세요!",
+          variant: "default",
+        });
+        // AuthContext가 상태를 업데이트하면 자동으로 리디렉션됨
+      }
+    } catch (error: any) {
+      console.error("❌ 체험 로그인 오류:", error);
+      toast({
+        title: "체험 로그인 실패",
+        description: error.message || "체험 로그인 중 오류가 발생했습니다.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   // 비밀번호 강도 표시 컴포넌트
   const PasswordStrengthIndicator = () => {
     if (!passwordStrength || !isSignUp) return null;
@@ -249,6 +280,50 @@ const Auth = () => {
         <div className="text-center space-y-2">
           <h1 className="text-3xl font-bold text-mindmirror-primary">MindMirror</h1>
           <p className="text-mindmirror-text-light">마음을 들여다보는 시간</p>
+        </div>
+
+        {/* 체험하기 섹션 - 상단에 눈에 띄게 배치 */}
+        <div className="mindmirror-card bg-gradient-to-r from-mindmirror-primary/5 to-mindmirror-secondary/5 border-mindmirror-primary/20">
+          <div className="text-center space-y-4">
+            <div className="space-y-2">
+              <h3 className="text-xl font-semibold text-mindmirror-primary">🎯 회원가입 없이 바로 체험하기</h3>
+              <p className="text-sm text-mindmirror-text-light">
+                테스트 계정으로 로그인해서<br />
+                MindMirror의 모든 기능을 체험해보세요<br />
+                <span className="text-xs">일기 작성, AI 분석, 감정 트렌드 등 모든 기능 사용 가능</span>
+              </p>
+            </div>
+            
+            <Button
+              onClick={handleTestLogin}
+              disabled={isLoading}
+              className="w-full h-12 bg-gradient-to-r from-mindmirror-primary to-mindmirror-primary/80 hover:from-mindmirror-primary/90 hover:to-mindmirror-primary/70 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  체험 계정 로그인 중...
+                </>
+              ) : (
+                <>
+                  <span className="mr-2">✨</span>
+                  지금 바로 체험해보기
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+
+        {/* 구분선 */}
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-mindmirror-border/30" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-background px-4 py-1 text-mindmirror-text-light font-medium rounded-full border border-mindmirror-border/20">
+              기존 회원 로그인 진행하기
+            </span>
+          </div>
         </div>
 
         {/* 메인 폼 카드 */}

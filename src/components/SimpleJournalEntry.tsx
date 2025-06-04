@@ -280,7 +280,11 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
               variant="outline"
               size="sm"
               onClick={handleGetTopicRecommendation}
-              className="px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7"
+              className={`px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7 transition-colors ${
+                text.length === 0 && !selectedTopic && !showTopicRecommendation
+                  ? 'bg-[#535353] text-white border-[#535353] hover:bg-[#404040] hover:border-[#404040]'
+                  : 'text-[#c5c5c5]'
+              }`}
             >
               주제 추천
             </Button>
@@ -288,7 +292,11 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
               variant="outline"
               size="sm"
               onClick={handleGetRandomTopic}
-              className="px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7"
+              className={`px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7 transition-colors ${
+                text.length === 0 && !selectedTopic && !showTopicRecommendation
+                  ? 'bg-[#535353] text-white border-[#535353] hover:bg-[#404040] hover:border-[#404040]'
+                  : 'text-[#c5c5c5]'
+              }`}
             >
               랜덤 주제
             </Button>
