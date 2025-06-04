@@ -534,4 +534,46 @@ export const formatDays = (days: number[]): string => {
   if (days.length === 2 && days.includes(0) && days.includes(6)) return '주말';
   
   return days.map(getDayName).join(', ');
+};
+
+// 오늘 일기 작성 여부 확인
+const checkTodayDiary = async (userId: string): Promise<boolean> => {
+  try {
+    const today = getTodayDateString();
+    const { data } = await supabase
+      .from('diaries')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('entry_date', today)
+      .limit(1);
+    
+    return data && data.length > 0;
+  } catch (error) {
+    console.error('오늘 일기 확인 오류:', error);
+    return false;
+  }
+};
+
+// 일기 작성 알림 표시
+const showDiaryReminder = async (preference: NotificationPreference) => {
+  try {
+    // 오늘 일기가 이미 작성되었는지 확인
+    const userId = preference.user_id;
+    const hasTodayDiary = await checkTodayDiary(userId);
+    
+    if (hasTodayDiary) {
+      return;
+    }
+
+    // 알림 표시
+    if (Notification.permission === 'granted') {
+      new Notification('MindMirror 일기 알림', {
+        body: preference.message,
+        icon: '/favicon.ico',
+        tag: 'diary-reminder'
+      });
+    }
+  } catch (error) {
+    console.error('알림 표시 오류:', error);
+  }
 }; 

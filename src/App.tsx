@@ -27,7 +27,6 @@ const App = () => {
         // 브라우저 알림 권한이 허용된 경우에만 스케줄 복원
         if ('Notification' in window && Notification.permission === 'granted') {
           await notificationService.initializeScheduledNotifications();
-          console.log('앱 시작 시 알림 스케줄이 복원되었습니다.');
         }
       } catch (error) {
         console.error('알림 스케줄 복원 실패:', error);

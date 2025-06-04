@@ -40,81 +40,65 @@ export const saveAIAnalysis = async (
   diaryId: string,
   analysisResult: AIAnalysisResult,
   userId: string
-): Promise<string> => {
+): Promise<AnalysisRow> => {
   try {
-    console.log('💾 AI 분석 결과 저장 시작:', { diaryId, userId });
-
-    // AIAnalysisResult를 데이터베이스 형태로 변환
-    const analysisData = {
-      diary_id: diaryId,
-      user_id: userId,
-      emotions: {
-        primary: analysisResult.emotions[0]?.name || '평온',
-        secondary: analysisResult.emotions.slice(1).map(e => e.name),
-        descriptions: analysisResult.emotions.map(e => ({
-          name: e.name,
-          description: e.description
-        }))
-      },
-      behavior_summary: analysisResult.summary,
-      reflection_questions: analysisResult.reflectionQuestions || [analysisResult.reflection],
-      encouragement_message: analysisResult.encouragement,
-      ai_model_used: 'gpt-3.5-turbo' // 현재 사용 중인 모델
-    };
-
-    // 기존 분석 결과가 있는지 확인 (일기당 하나의 분석만 허용)
+    // 기존 분석 결과가 있는지 확인
     const { data: existingAnalysis } = await supabase
       .from('ai_analyses')
-      .select('id')
+      .select('*')
       .eq('diary_id', diaryId)
       .single();
 
-    let result;
+    let result: AnalysisRow;
     
     if (existingAnalysis) {
       // 기존 분석 결과 업데이트
-      console.log('🔄 기존 AI 분석 결과 업데이트');
       const { data, error } = await supabase
         .from('ai_analyses')
-        .update(analysisData)
-        .eq('id', existingAnalysis.id)
-        .select('id')
+        .update({
+          result: analysisResult,
+          updated_at: new Date().toISOString()
+        })
+        .eq('diary_id', diaryId)
+        .select()
         .single();
       
       if (error) throw error;
       result = data;
     } else {
       // 새로운 분석 결과 저장
-      console.log('✨ 새로운 AI 분석 결과 저장');
       const { data, error } = await supabase
         .from('ai_analyses')
-        .insert(analysisData)
-        .select('id')
+        .insert({
+          diary_id: diaryId,
+          result: analysisResult,
+          user_id: userId
+        })
+        .select()
         .single();
       
       if (error) throw error;
       result = data;
     }
 
-    // 일기의 분석 완료 상태 업데이트
+    // 일기의 is_analyzed 필드를 true로 업데이트
     try {
-      await supabase
+      const { error: updateError } = await supabase
         .from('diaries')
-        .update({ is_analyzed: true } as any) // 타입 단언으로 임시 해결
+        .update({ is_analyzed: true })
         .eq('id', diaryId);
       
-      console.log('✅ 일기 분석 상태 업데이트 완료');
+      if (updateError) {
+        console.warn('⚠️ 일기 분석 상태 업데이트 실패 (분석 결과는 저장됨):', updateError);
+      }
     } catch (updateError) {
       console.warn('⚠️ 일기 분석 상태 업데이트 실패 (분석 결과는 저장됨):', updateError);
-      // 분석 결과는 저장되었으므로 오류를 던지지 않음
     }
 
-    console.log('✅ AI 분석 결과 저장 완료:', result.id);
-    return result.id;
-
+    return result;
   } catch (error) {
-    console.error('❌ AI 분석 결과 저장 실패:', error);
-    throw new Error(`AI 분석 결과 저장에 실패했습니다: ${error instanceof Error ? error.message : '알 수 없는 오류'}`);
+    console.error('AI 분석 결과 저장 실패:', error);
+    throw error;
   }
 };
 

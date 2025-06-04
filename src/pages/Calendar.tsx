@@ -129,10 +129,7 @@ const Calendar = () => {
       setCurrentAnalysisId(diaryId);
       setShowAnalysisModal(true);
       
-      toast({
-        title: "AI 분석 완료! 🧠",
-        description: "일기에 대한 감정 분석과 성찰 질문이 생성되었습니다.",
-      });
+      // 성공 토스트 제거 - 분석 결과 모달이 바로 표시되므로 불필요한 알림
     } catch (error) {
       console.error('AI 분석 오류:', error);
       toast({

@@ -17,8 +17,6 @@ export const analyzeJournal = async (
   diaryId?: string, 
   userId?: string
 ): Promise<AIAnalysisResult> => {
-  console.log("🤖 AI 일기 분석 시작:", text.substring(0, 50) + "...");
-  
   try {
     // OpenAI API를 통한 실제 AI 분석
     const openaiResult = await analyzeJournalEntry(text);
@@ -31,30 +29,17 @@ export const analyzeJournal = async (
       
       // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
       if (diaryId && userId) {
-        try {
-          await saveAIAnalysis(diaryId, analysisResult, userId);
-          console.log("✅ 기본 분석 결과 데이터베이스 저장 완료");
-        } catch (saveError) {
-          console.error("❌ 분석 결과 저장 실패:", saveError);
-          // 저장 실패해도 분석 결과는 반환
-        }
+        await saveAIAnalysis(diaryId, analysisResult, userId);
       }
       
       return analysisResult;
     }
     
-    console.log("✅ OpenAI AI 분석 완료");
     const analysisResult = convertToAIAnalysisResult(openaiResult);
     
     // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
     if (diaryId && userId) {
-      try {
-        await saveAIAnalysis(diaryId, analysisResult, userId);
-        console.log("✅ AI 분석 결과 데이터베이스 저장 완료");
-      } catch (saveError) {
-        console.error("❌ 분석 결과 저장 실패:", saveError);
-        // 저장 실패해도 분석 결과는 반환
-      }
+      await saveAIAnalysis(diaryId, analysisResult, userId);
     }
     
     return analysisResult;
@@ -68,13 +53,7 @@ export const analyzeJournal = async (
     
     // 데이터베이스에 저장 (diaryId와 userId가 있는 경우)
     if (diaryId && userId) {
-      try {
-        await saveAIAnalysis(diaryId, analysisResult, userId);
-        console.log("✅ 기본 분석 결과 데이터베이스 저장 완료");
-      } catch (saveError) {
-        console.error("❌ 분석 결과 저장 실패:", saveError);
-        // 저장 실패해도 분석 결과는 반환
-      }
+      await saveAIAnalysis(diaryId, analysisResult, userId);
     }
     
     return analysisResult;
@@ -129,7 +108,6 @@ function convertToAIAnalysisResult(openaiResult: {
 // AI 분석 결과를 모킹하는 함수 (현재는 사용하지 않음)
 export const analyzeJournalLegacy = async (text: string): Promise<AIAnalysisResult> => {
   // 실제 애플리케이션에서는 이 부분이 OpenAI API와 통신하게 됩니다.
-  console.log("Analyzing journal entry:", text.substring(0, 50) + "...");
   
   // API 호출을 시뮬레이션하기 위해 딜레이를 줍니다
   return new Promise((resolve) => {
@@ -253,7 +231,7 @@ function generateSummary(text: string): string {
     "오늘은 일을 마치고",
     "친구를 만나서 시간을 보냈고",
     "새로운 도전을 시작했으며",
-    "휴식을 취하면서 생각을 정리했습니다",
+    "휴식을 취하며 생각을 정리했습니다",
     "책을 읽으며 시간을 보냈습니다",
     "운동을 하며 건강을 챙겼습니다"
   ];

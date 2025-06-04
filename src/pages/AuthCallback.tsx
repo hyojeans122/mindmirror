@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -13,71 +13,68 @@ import { supabase } from "@/integrations/supabase/client";
 const AuthCallback = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, loading } = useAuth();
+  const { user, loading, setUser } = useAuth();
   const { toast } = useToast();
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // URL에서 에러 파라미터 확인
-    const error = searchParams.get('error');
-    const errorDescription = searchParams.get('error_description');
-    const errorCode = searchParams.get('error_code');
-    
-    if (error) {
-      console.error('OAuth 에러:', { error, errorDescription, errorCode });
-      
-      toast({
-        title: "로그인 실패",
-        description: errorDescription || "소셜 로그인 중 오류가 발생했습니다.",
-        variant: "destructive",
-      });
-      
-      // 에러 발생 시 로그인 페이지로 리디렉션
-      navigate('/auth', { replace: true });
-      return;
-    }
+    const handleAuthCallback = async () => {
+      try {
+        // URL에서 세션 정보 파싱
+        const { data, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error('OAuth 콜백 오류:', error);
+          setError('로그인 처리 중 오류가 발생했습니다.');
+          return;
+        }
 
-    // 로딩이 완료되고 사용자가 있으면 홈으로 이동
-    if (!loading) {
-      if (user) {
-        console.log('OAuth 로그인 성공:', user.email);
+        if (data.session?.user) {
+          // 로그인 성공
+          setUser(data.session.user);
+          toast({
+            title: "로그인 성공",
+            description: `${data.session.user.email}으로 로그인했습니다.`,
+          });
+          navigate('/');
+          return;
+        }
+
+        // URL 해시에서 직접 파싱 시도
+        const hashParams = new URLSearchParams(window.location.hash.substring(1));
+        const accessToken = hashParams.get('access_token');
         
-        toast({
-          title: "로그인 성공",
-          description: `${user.email}으로 로그인되었습니다.`,
-          variant: "default",
-        });
-        
-        navigate('/', { replace: true });
-      } else {
-        // 사용자가 없으면 세션 복구 시도
-        const attemptSessionRecovery = async () => {
-          try {
-            const { data: { session }, error } = await supabase.auth.getSession();
-            
-            if (session && session.user) {
-              console.log('세션 복구 성공:', session.user.email);
-              // AuthContext가 업데이트되기를 기다림
-              setTimeout(() => {
-                if (user) {
-                  navigate('/', { replace: true });
-                } else {
-                  navigate('/auth', { replace: true });
-                }
-              }, 1000);
-            } else {
-              console.warn('OAuth 콜백에서 사용자 정보 없음');
-              navigate('/auth', { replace: true });
-            }
-          } catch (recoveryError) {
-            console.error('세션 복구 중 에러:', recoveryError);
-            navigate('/auth', { replace: true });
+        if (accessToken) {
+          const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+          
+          if (sessionError) {
+            console.error('세션 복구 오류:', sessionError);
+            setError('세션 복구 중 오류가 발생했습니다.');
+            return;
           }
-        };
+          
+          if (sessionData.session?.user) {
+            setUser(sessionData.session.user);
+            navigate('/');
+            return;
+          }
+        }
+
+        // 사용자 정보가 없으면 로그인 페이지로 리디렉션
+        console.warn('OAuth 콜백에서 사용자 정보 없음');
+        navigate('/auth');
         
-        attemptSessionRecovery();
+      } catch (error) {
+        console.error('인증 콜백 처리 오류:', error);
+        setError('인증 처리 중 예상치 못한 오류가 발생했습니다.');
+      } finally {
+        setIsLoading(false);
       }
-    }
-  }, [loading, user, navigate, searchParams, toast]);
+    };
+
+    handleAuthCallback();
+  }, [navigate, setUser]);
 
   // 로딩 중 표시
   return (

@@ -143,10 +143,7 @@ const Diary = () => {
         )
       );
       
-      toast({
-        title: "AI 분석 완료! 🧠",
-        description: "일기에 대한 감정 분석과 성찰 질문이 생성되고 저장되었습니다.",
-      });
+      // 성공 토스트 제거 - 분석 결과를 바로 확인할 수 있으므로 불필요한 알림
     } catch (error) {
       console.error('AI 분석 오류:', error);
       toast({
@@ -244,9 +241,9 @@ const Diary = () => {
 
   return (
     <Layout maxWidth="lg">
-      <div className="space-y-6">
+      <div className="space-y-4">
         {/* 헤더 */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
           <div className="text-center w-full">
             <h1 className="text-3xl font-bold text-mindmirror-navy">
               내 일기

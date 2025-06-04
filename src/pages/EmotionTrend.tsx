@@ -21,29 +21,18 @@ const EmotionTrend = () => {
   const { toast } = useToast();
 
   // 감정 트렌드 데이터 로드
-  const loadTrendData = async (days: number = 30) => {
-    if (!user?.id) return;
-
+  const loadTrendData = async () => {
+    if (!user) return;
+    
     setIsLoading(true);
     try {
-      console.log('📊 감정 트렌드 데이터 로드 시작:', { days, viewType });
-
-      let data: TrendAnalysis;
-      if (viewType === 'weekly') {
-        const weeks = Math.ceil(days / 7);
-        data = await getWeeklyEmotionTrend(user.id, weeks);
-      } else {
-        data = await getEmotionTrend(user.id, days);
-      }
-
+      const data = await getEmotionTrend(user.id, selectedPeriod);
       setTrendData(data);
-      console.log('✅ 감정 트렌드 데이터 로드 완료:', data);
-
     } catch (error) {
-      console.error('❌ 감정 트렌드 데이터 로드 실패:', error);
+      console.error('감정 트렌드 데이터 로드 실패:', error);
       toast({
         title: "데이터 로드 실패",
-        description: "감정 트렌드 데이터를 불러오는데 실패했습니다.",
+        description: "감정 트렌드 데이터를 불러올 수 없습니다.",
         variant: "destructive",
       });
     } finally {
@@ -54,20 +43,20 @@ const EmotionTrend = () => {
   // 기간 변경 핸들러
   const handlePeriodChange = (days: number) => {
     setSelectedPeriod(days);
-    loadTrendData(days);
+    loadTrendData();
   };
 
   // 뷰 타입 변경 핸들러
   const handleViewTypeChange = (type: 'daily' | 'weekly') => {
     setViewType(type);
     // 뷰 타입이 변경되면 데이터를 다시 로드
-    setTimeout(() => loadTrendData(selectedPeriod), 100);
+    setTimeout(() => loadTrendData(), 100);
   };
 
   // 컴포넌트 마운트 시 데이터 로드
   useEffect(() => {
     if (user?.id) {
-      loadTrendData(selectedPeriod);
+      loadTrendData();
     }
   }, [user?.id, viewType]);
 

@@ -162,6 +162,7 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
         title: `${new Date().toLocaleDateString('ko-KR')} 일기 #${todayDiariesCount + 1}`,
         content: text.trim(),
         entry_date: getTodayDateString(),
+        user_id: user.id
       };
 
       console.log('일기 저장 시도:', diaryData); // 디버깅용

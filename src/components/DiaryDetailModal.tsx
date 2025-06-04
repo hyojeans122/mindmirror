@@ -148,7 +148,7 @@ const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onCl
       />
       
       <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 
-                      max-md:p-0 md:p-4">
+                      max-md:p-0 md:p-4" style={{ marginTop: 0 }}>
         <div className="bg-white relative min-h-[80vh]
                         max-md:w-screen max-md:h-screen max-md:rounded-none max-md:overflow-y-auto
                         md:rounded-lg md:w-full md:max-w-3xl md:max-h-[98vh] md:overflow-hidden">

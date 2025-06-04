@@ -374,4 +374,87 @@ export const getEmotionDetail = async (
     console.error('❌ 감정 상세 분석 실패:', error);
     throw error;
   }
+};
+
+export const analyzeEmotionTrend = async (userId: string, days: number = 30): Promise<EmotionTrendData> => {
+  try {
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(endDate.getDate() - days);
+
+    // 감정 데이터 가져오기
+    const emotionData = await getEmotionData(
+      userId,
+      startDate,
+      endDate
+    );
+
+    if (!emotionData || emotionData.length === 0) {
+      return {
+        period: `최근 ${days}일`,
+        totalEntries: 0,
+        averageMood: 0,
+        dominantEmotion: null,
+        emotionDistribution: [],
+        weeklyTrend: [],
+        insights: ['분석할 일기 데이터가 부족합니다. 더 많은 일기를 작성해보세요!'],
+        recommendations: ['꾸준히 일기를 작성하여 감정 패턴을 분석해보세요.']
+      };
+    }
+
+    // 감정 분포 계산
+    const emotionCounts: Record<string, number> = {};
+    let totalMoodScore = 0;
+    let moodEntries = 0;
+
+    emotionData.forEach(data => {
+      data.emotions.forEach(emotion => {
+        emotionCounts[emotion.name] = (emotionCounts[emotion.name] || 0) + 1;
+        
+        // 감정별 점수 계산 (긍정: 3, 중립: 2, 부정: 1)
+        const score = getEmotionScore(emotion.name);
+        totalMoodScore += score;
+        moodEntries++;
+      });
+    });
+
+    // 감정 분포 배열로 변환
+    const emotionDistribution = Object.entries(emotionCounts)
+      .map(([name, count]) => ({
+        emotion: name,
+        count,
+        percentage: Math.round((count / emotionData.length) * 100)
+      }))
+      .sort((a, b) => b.count - a.count);
+
+    // 주요 감정 찾기
+    const dominantEmotion = emotionDistribution.length > 0 ? emotionDistribution[0] : null;
+
+    // 평균 기분 점수
+    const averageMood = moodEntries > 0 ? Math.round((totalMoodScore / moodEntries) * 100) / 100 : 0;
+
+    // 주간 트렌드 분석
+    const weeklyTrend = await analyzeWeeklyTrend(emotionData);
+
+    // 인사이트 생성
+    const insights = generateInsights(emotionData, dominantEmotion, averageMood, weeklyTrend);
+
+    // 추천사항 생성
+    const recommendations = generateRecommendations(dominantEmotion, averageMood, emotionDistribution);
+
+    return {
+      period: `최근 ${days}일`,
+      totalEntries: emotionData.length,
+      averageMood,
+      dominantEmotion,
+      emotionDistribution,
+      weeklyTrend,
+      insights,
+      recommendations
+    };
+
+  } catch (error) {
+    console.error('감정 트렌드 분석 오류:', error);
+    throw error;
+  }
 }; 
