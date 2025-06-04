@@ -125,12 +125,12 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
     }
   }, []);
 
-  // 자동 저장
+  // 자동 저장 - 15분 단위로만
   useEffect(() => {
-    if (text.length > 10) {
+    if (text.length > 0) {
       const timer = setTimeout(() => {
         localStorage.setItem("journalDraft", text);
-      }, 1000);
+      }, 15 * 60 * 1000); // 15분 = 900,000ms
       return () => clearTimeout(timer);
     }
   }, [text]);
@@ -169,6 +169,7 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
       const savedDiary = await createDiary(diaryData);
       
       localStorage.removeItem("journalDraft");
+      setText(""); // 일기 저장 후 텍스트 초기화
       
       // 일기 목록 업데이트
       const updatedCount = await getTodayDiariesCount();
@@ -283,7 +284,7 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
               className={`px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7 transition-colors ${
                 text.length === 0 && !selectedTopic && !showTopicRecommendation
                   ? 'bg-[#535353] text-white border-[#535353] hover:bg-[#404040] hover:border-[#404040]'
-                  : 'text-[#c5c5c5]'
+                  : 'text-[#c5c5c5] hover:text-[#c5c5c5]'
               }`}
             >
               주제 추천
@@ -295,7 +296,7 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
               className={`px-3 py-2 h-9 max-md:text-xs max-md:px-2 max-md:py-1 max-md:h-7 transition-colors ${
                 text.length === 0 && !selectedTopic && !showTopicRecommendation
                   ? 'bg-[#535353] text-white border-[#535353] hover:bg-[#404040] hover:border-[#404040]'
-                  : 'text-[#c5c5c5]'
+                  : 'text-[#c5c5c5] hover:text-[#c5c5c5]'
               }`}
             >
               랜덤 주제

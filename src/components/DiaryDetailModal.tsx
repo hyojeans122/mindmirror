@@ -4,6 +4,7 @@ import { ko } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { X, Brain, Calendar, Clock, ChevronRight } from "lucide-react";
 import { getAIAnalysisByDiaryId } from '@/services/aiAnalysisService';
+import { analyzeJournal } from '@/services/aiService';
 import { useToast } from "@/hooks/use-toast";
 import AIAnalysis, { AIAnalysisResult } from './AIAnalysis';
 import type { Database } from '@/integrations/supabase/types';
@@ -52,6 +53,39 @@ const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onCl
       toast({
         title: "분석 결과 조회 실패",
         description: "저장된 분석 결과를 불러올 수 없습니다.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingAnalysis(false);
+    }
+  };
+
+  // AI 분석 실행
+  const handleAnalyze = async () => {
+    if (diary.content.length < 50) {
+      toast({
+        title: "내용이 너무 짧습니다",
+        description: "AI 분석을 위해 최소 50자 이상 작성해주세요.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoadingAnalysis(true);
+    try {
+      const result = await analyzeJournal(diary.content, diary.id);
+      setAnalysisResult(result);
+      setShowAnalysis(true);
+      toast({
+        title: "AI 분석 완료",
+        description: "일기 분석이 완료되었습니다.",
+        variant: "default",
+      });
+    } catch (error) {
+      console.error('AI 분석 오류:', error);
+      toast({
+        title: "AI 분석 실패",
+        description: error instanceof Error ? error.message : "다시 시도해주세요.",
         variant: "destructive",
       });
     } finally {
@@ -120,8 +154,8 @@ const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onCl
                 </div>
               </div>
               
-              {/* 분석 보기 버튼 - 제목과 같은 라인 */}
-              {diary.is_analyzed && (
+              {/* 분석 버튼 - 제목과 같은 라인 */}
+              {diary.is_analyzed ? (
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -131,6 +165,16 @@ const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onCl
                 >
                   {isLoadingAnalysis ? "로딩..." : "AI 분석 결과 보기"}
                   <ChevronRight className="w-3 h-3 ml-1" />
+                </Button>
+              ) : (
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleAnalyze}
+                  disabled={isLoadingAnalysis}
+                  className="text-gray-700 border-gray-400 hover:bg-gray-100 hover:text-gray-800 shrink-0 max-md:text-xs max-md:px-2"
+                >
+                  {isLoadingAnalysis ? "분석 중..." : "AI 분석하기"}
                 </Button>
               )}
             </div>
