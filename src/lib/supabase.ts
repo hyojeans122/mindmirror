@@ -27,5 +27,13 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     autoRefreshToken: true,
     // URL에서 세션 정보 감지 - OAuth 리디렉션 처리용
     detectSessionInUrl: true,
+    // 🔒 보안: 디버그 로깅 비활성화 - 토큰 정보 콘솔 노출 방지
+    debug: false,
+  },
+  // 🔒 보안: 전역 디버그 모드 비활성화
+  global: {
+    headers: {
+      'x-client-info': 'mindmirror-web@1.0.0'
+    }
   }
 }); 

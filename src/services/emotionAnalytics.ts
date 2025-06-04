@@ -269,7 +269,7 @@ export const fetchEmotionData = async (
   endDate?: Date
 ): Promise<EmotionData[]> => {
   try {
-    console.log('📊 감정 데이터 조회 시작:', { userId, startDate, endDate });
+    console.log('📊 감정 데이터 조회 시작');
     console.log('📅 날짜 범위 상세:', {
       startDateString: startDate?.toISOString().split('T')[0],
       endDateString: endDate?.toISOString().split('T')[0],
@@ -314,7 +314,7 @@ export const fetchEmotionData = async (
     }
 
     console.log('📊 조회된 일기 데이터:', diaries?.length || 0, '개');
-    console.log('📋 일기 ID 목록:', diaries?.map(d => ({ id: d.id, date: d.entry_date, title: d.title })));
+    console.log('📋 일기 목록 조회 완료');
 
     if (!diaries || diaries.length === 0) {
       console.log('📊 일기 데이터가 없습니다.');
@@ -336,11 +336,7 @@ export const fetchEmotionData = async (
     }
 
     console.log('📊 조회된 AI 분석 데이터:', analyses?.length || 0, '개');
-    console.log('🔍 AI 분석 데이터 상세:', analyses?.map(a => ({ 
-      id: a.id, 
-      diary_id: a.diary_id, 
-      created_at: a.created_at 
-    })));
+    console.log('🔍 AI 분석 대상 일기 확인 중');
 
     if (!analyses || analyses.length === 0) {
       console.log('📊 AI 분석 데이터가 없습니다.');
@@ -430,12 +426,7 @@ export const fetchEmotionData = async (
             }
           };
           
-          console.log('✅ 성공적으로 변환된 데이터:', { 
-            diaryId: diary.id, 
-            analysisId: analysis.id, 
-            date: diary.entry_date,
-            emotions: normalizedEmotions 
-          });
+          console.log(`📝 일기 및 AI 분석 매칭 완료`);
           
           return result;
         } catch (parseError) {

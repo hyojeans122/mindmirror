@@ -225,7 +225,7 @@ class NotificationService {
 
     this.scheduledNotifications.set(preference.id, timeoutId);
 
-    console.log(`알림 스케줄됨: ${preference.id}, 다음 알림: ${nextNotification.toLocaleString()}`);
+    console.log(`✅ 알림 스케줄 완료, 다음 알림: ${nextNotification.toLocaleString()}`);
   }
 
   // 다음 알림 시간 계산

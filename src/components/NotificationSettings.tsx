@@ -91,7 +91,7 @@ const NotificationSettings: React.FC = () => {
     loadPreferences();
     checkNotificationPermission();
     // 브라우저 재시작 후 스케줄된 알림 복원
-    initializeSchedules();
+    initializeNotifications();
   }, []);
 
   // 알림 스케줄 초기화

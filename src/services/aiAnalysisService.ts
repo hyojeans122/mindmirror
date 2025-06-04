@@ -5,7 +5,6 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { AIAnalysisResult } from '@/components/AIAnalysis';
-import type { Database, Json } from '@/integrations/supabase/types';
 
 // 감정 데이터 타입 정의
 interface EmotionData {
@@ -41,14 +40,14 @@ export const saveAIAnalysis = async (
   diaryId: string,
   analysisResult: AIAnalysisResult,
   userId: string
-): Promise<Database['public']['Tables']['ai_analyses']['Row']> => {
+): Promise<string> => {
   try {
     console.log('💾 AI 분석 결과 저장 시작:', diaryId);
 
     // 기존 분석 결과가 있는지 확인
     const { data: existingAnalysis } = await supabase
       .from('ai_analyses')
-      .select('*')
+      .select('id')
       .eq('diary_id', diaryId)
       .single();
 
@@ -63,21 +62,29 @@ export const saveAIAnalysis = async (
       ? [analysisResult.reflection, ...analysisResult.reflectionQuestions]
       : [analysisResult.reflection];
 
-    let result: Database['public']['Tables']['ai_analyses']['Row'];
+    const analysisRecord = {
+      emotions: emotionsData,
+      behavior_summary: analysisResult.summary,
+      reflection_questions: reflectionQuestions,
+      encouragement_message: analysisResult.encouragement,
+      ai_model_used: 'gpt-4o-mini'
+    };
+
+    let result;
     
     if (existingAnalysis) {
       // 기존 분석 결과 업데이트
       const { data, error } = await supabase
         .from('ai_analyses')
         .update({
-          emotions: emotionsData as unknown as Json,
+          emotions: emotionsData as any,
           behavior_summary: analysisResult.summary,
-          reflection_questions: reflectionQuestions as unknown as Json,
+          reflection_questions: reflectionQuestions as any,
           encouragement_message: analysisResult.encouragement,
           ai_model_used: 'gpt-4o-mini'
         })
         .eq('diary_id', diaryId)
-        .select()
+        .select('id')
         .single();
       
       if (error) throw error;
@@ -89,13 +96,13 @@ export const saveAIAnalysis = async (
         .insert({
           diary_id: diaryId,
           user_id: userId,
-          emotions: emotionsData as unknown as Json,
+          emotions: emotionsData as any,
           behavior_summary: analysisResult.summary,
-          reflection_questions: reflectionQuestions as unknown as Json,
+          reflection_questions: reflectionQuestions as any,
           encouragement_message: analysisResult.encouragement,
           ai_model_used: 'gpt-4o-mini'
         })
-        .select()
+        .select('id')
         .single();
       
       if (error) throw error;
@@ -103,24 +110,7 @@ export const saveAIAnalysis = async (
     }
 
     console.log('✅ AI 분석 결과 저장 완료');
-    
-    // 일기의 is_analyzed 필드를 true로 업데이트
-    try {
-      const { error: updateError } = await supabase
-        .from('diaries')
-        .update({ is_analyzed: true })
-        .eq('id', diaryId);
-      
-      if (updateError) {
-        console.warn('⚠️ 일기 분석 상태 업데이트 실패 (분석 결과는 저장됨):', updateError);
-      } else {
-        console.log('✅ 일기 분석 상태 업데이트 완료');
-      }
-    } catch (updateError) {
-      console.warn('⚠️ 일기 분석 상태 업데이트 실패 (분석 결과는 저장됨):', updateError);
-    }
-
-    return result;
+    return result.id;
   } catch (error) {
     console.error('AI 분석 결과 저장 실패:', error);
     throw error;
@@ -204,7 +194,7 @@ export const getUserAIAnalyses = async (
   diary_date: string;
 }>> => {
   try {
-    console.log('📊 사용자 AI 분석 결과 목록 조회:', { userId, limit });
+    console.log('�� 사용자 AI 분석 결과 목록 조회 시작');
 
     const { data, error } = await supabase
       .from('ai_analyses')

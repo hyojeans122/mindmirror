@@ -58,7 +58,7 @@ const EMOTION_COLORS: { [key: string]: string } = {
  */
 export const getEmotionTrend = async (userId: string, days: number = 30): Promise<TrendAnalysis> => {
   try {
-    console.log('📊 감정 트렌드 분석 시작:', { userId, days });
+    console.log('📊 감정 트렌드 분석 시작');
 
     const endDate = new Date();
     const startDate = subDays(endDate, days - 1);
