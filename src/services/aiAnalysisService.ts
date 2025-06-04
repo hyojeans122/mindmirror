@@ -5,6 +5,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { AIAnalysisResult } from '@/components/AIAnalysis';
+import type { Database, Json } from '@/integrations/supabase/types';
 
 // 감정 데이터 타입 정의
 interface EmotionData {
@@ -40,8 +41,10 @@ export const saveAIAnalysis = async (
   diaryId: string,
   analysisResult: AIAnalysisResult,
   userId: string
-): Promise<AnalysisRow> => {
+): Promise<Database['public']['Tables']['ai_analyses']['Row']> => {
   try {
+    console.log('💾 AI 분석 결과 저장 시작:', diaryId);
+
     // 기존 분석 결과가 있는지 확인
     const { data: existingAnalysis } = await supabase
       .from('ai_analyses')
@@ -49,15 +52,29 @@ export const saveAIAnalysis = async (
       .eq('diary_id', diaryId)
       .single();
 
-    let result: AnalysisRow;
+    // AIAnalysisResult를 데이터베이스 형태로 변환
+    const emotionsData: EmotionData = {
+      primary: analysisResult.emotions[0]?.name || '평온',
+      secondary: analysisResult.emotions.slice(1).map(e => e.name),
+      descriptions: analysisResult.emotions
+    };
+
+    const reflectionQuestions = analysisResult.reflectionQuestions 
+      ? [analysisResult.reflection, ...analysisResult.reflectionQuestions]
+      : [analysisResult.reflection];
+
+    let result: Database['public']['Tables']['ai_analyses']['Row'];
     
     if (existingAnalysis) {
       // 기존 분석 결과 업데이트
       const { data, error } = await supabase
         .from('ai_analyses')
         .update({
-          result: analysisResult,
-          updated_at: new Date().toISOString()
+          emotions: emotionsData as unknown as Json,
+          behavior_summary: analysisResult.summary,
+          reflection_questions: reflectionQuestions as unknown as Json,
+          encouragement_message: analysisResult.encouragement,
+          ai_model_used: 'gpt-4o-mini'
         })
         .eq('diary_id', diaryId)
         .select()
@@ -71,8 +88,12 @@ export const saveAIAnalysis = async (
         .from('ai_analyses')
         .insert({
           diary_id: diaryId,
-          result: analysisResult,
-          user_id: userId
+          user_id: userId,
+          emotions: emotionsData as unknown as Json,
+          behavior_summary: analysisResult.summary,
+          reflection_questions: reflectionQuestions as unknown as Json,
+          encouragement_message: analysisResult.encouragement,
+          ai_model_used: 'gpt-4o-mini'
         })
         .select()
         .single();
@@ -81,6 +102,8 @@ export const saveAIAnalysis = async (
       result = data;
     }
 
+    console.log('✅ AI 분석 결과 저장 완료');
+    
     // 일기의 is_analyzed 필드를 true로 업데이트
     try {
       const { error: updateError } = await supabase
@@ -90,6 +113,8 @@ export const saveAIAnalysis = async (
       
       if (updateError) {
         console.warn('⚠️ 일기 분석 상태 업데이트 실패 (분석 결과는 저장됨):', updateError);
+      } else {
+        console.log('✅ 일기 분석 상태 업데이트 완료');
       }
     } catch (updateError) {
       console.warn('⚠️ 일기 분석 상태 업데이트 실패 (분석 결과는 저장됨):', updateError);
