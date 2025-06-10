@@ -2,6 +2,13 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
+// PWA용 Navigator 타입 확장
+declare global {
+  interface Navigator {
+    standalone?: boolean;
+  }
+}
+
 type NotificationPreferenceRow = Database['public']['Tables']['notification_preferences']['Row'];
 type NotificationPreferenceInsert = Database['public']['Tables']['notification_preferences']['Insert'];
 type NotificationPreferenceUpdate = Database['public']['Tables']['notification_preferences']['Update'];
@@ -150,9 +157,36 @@ class NotificationService {
       return true;
     }
 
-    const permission = await Notification.requestPermission();
-    this.permission = permission;
-    return permission === 'granted';
+    // 모바일 환경 감지
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    
+    // iOS Safari에서는 PWA가 아닌 경우 알림 제한
+    if (isIOS && !window.navigator.standalone) {
+      console.warn('iOS Safari에서는 홈 화면에 추가한 후 알림을 사용할 수 있습니다.');
+      throw new Error('iOS Safari에서는 "홈 화면에 추가" 후 알림을 사용할 수 있습니다.');
+    }
+
+    try {
+      // 모바일에서는 사용자 제스처 필요 - 명시적으로 권한 요청
+      const permission = await Notification.requestPermission();
+      this.permission = permission;
+      
+      if (permission === 'granted') {
+        return true;
+      } else if (permission === 'denied') {
+        if (isMobile) {
+          throw new Error('알림이 차단되었습니다. 브라우저 설정 > 사이트 설정 > 알림에서 허용해주세요.');
+        } else {
+          throw new Error('알림이 차단되었습니다. 브라우저 주소창 옆의 자물쇠 아이콘을 클릭해서 알림을 허용해주세요.');
+        }
+      } else {
+        throw new Error('알림 권한이 거부되었습니다.');
+      }
+    } catch (error) {
+      console.error('알림 권한 요청 실패:', error);
+      throw error;
+    }
   }
 
   // 현재 권한 상태 확인
@@ -536,6 +570,12 @@ export const formatDays = (days: number[]): string => {
   return days.map(getDayName).join(', ');
 };
 
+// 오늘 날짜를 YYYY-MM-DD 형식으로 반환
+const getTodayDateString = (): string => {
+  const today = new Date();
+  return today.toISOString().split('T')[0];
+};
+
 // 오늘 일기 작성 여부 확인
 const checkTodayDiary = async (userId: string): Promise<boolean> => {
   try {
@@ -558,7 +598,7 @@ const checkTodayDiary = async (userId: string): Promise<boolean> => {
 const showDiaryReminder = async (preference: NotificationPreference) => {
   try {
     // 오늘 일기가 이미 작성되었는지 확인
-    const userId = preference.user_id;
+    const userId = preference.userId;
     const hasTodayDiary = await checkTodayDiary(userId);
     
     if (hasTodayDiary) {
@@ -567,9 +607,10 @@ const showDiaryReminder = async (preference: NotificationPreference) => {
 
     // 알림 표시
     if (Notification.permission === 'granted') {
-      new Notification('MindMirror 일기 알림', {
-        body: preference.message,
-        icon: '/favicon.ico',
+      const message = notificationService.getRandomMessage(preference.messageType);
+      new Notification(message.title, {
+        body: message.body,
+        icon: message.icon || '/favicon.ico',
         tag: 'diary-reminder'
       });
     }

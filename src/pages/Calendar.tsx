@@ -22,7 +22,7 @@ import type { AIAnalysisResult } from '@/components/AIAnalysis';
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
 // 확장된 일기 타입 (is_analyzed 필드 포함)
-interface ExtendedDiaryRow extends DiaryRow {
+interface ExtendedDiaryRow extends Omit<DiaryRow, 'is_analyzed'> {
   is_analyzed?: boolean;
 }
 
@@ -384,6 +384,7 @@ const Calendar = () => {
           diary={selectedDiary}
           isOpen={showDiaryModal}
           onClose={() => setShowDiaryModal(false)}
+          currentPage="calendar"
         />
       )}
     </Layout>

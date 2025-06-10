@@ -10,11 +10,12 @@ import { supabase } from '@/integrations/supabase/client';
 import AIAnalysis, { AIAnalysisResult } from './AIAnalysis';
 import LoadingOverlay from './LoadingOverlay';
 import type { Database } from '@/integrations/supabase/types';
+import { useNavigate } from 'react-router-dom';
 
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
 // 확장된 일기 타입 (is_analyzed 필드 포함)
-interface ExtendedDiaryRow extends DiaryRow {
+interface ExtendedDiaryRow extends Omit<DiaryRow, 'is_analyzed'> {
   is_analyzed?: boolean;
 }
 
@@ -22,10 +23,20 @@ interface DiaryDetailModalProps {
   diary: ExtendedDiaryRow;
   isOpen: boolean;
   onClose: () => void;
+  // 현재 페이지 위치 추적을 위한 새로운 props
+  currentPage?: string; // 'home', 'calendar', 'diary', 'dashboard' 등
+  // 일기 작성 직후 분석인지 여부
+  isAfterWriting?: boolean;
 }
 
 // 일기 상세 보기 모달 컴포넌트 - PC와 모바일에 최적화된 반응형 디자인
-const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onClose }) => {
+const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ 
+  diary, 
+  isOpen, 
+  onClose, 
+  currentPage = 'home',
+  isAfterWriting = false 
+}) => {
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AIAnalysisResult | null>(null);
   const [currentAnalysisId, setCurrentAnalysisId] = useState<string | null>(null);
@@ -33,6 +44,19 @@ const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onCl
   // 분석 완료 상태를 컴포넌트 내부에서 관리 - 실시간 UI 업데이트를 위함
   const [isAnalyzed, setIsAnalyzed] = useState(diary.is_analyzed || false);
   const { toast } = useToast();
+  const navigate = useNavigate();
+
+  // 분석 모달에서 X 버튼 클릭 시 네비게이션 처리
+  const handleAnalysisClose = () => {
+    setShowAnalysis(false);
+    
+    // 일기 작성 직후 분석 보기인 경우 캘린더로 이동
+    if (isAfterWriting) {
+      onClose(); // 먼저 모달 닫기
+      navigate('/calendar');
+    }
+    // 그 외의 경우는 원래 위치로 돌아가기 (모달만 닫기)
+  };
 
   // AI 분석 결과 조회
   const handleViewAnalysis = async () => {
@@ -119,16 +143,16 @@ const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onCl
               <Button 
                 variant="ghost" 
                 size="sm"
-                onClick={() => setShowAnalysis(false)}
-                className="text-gray-500 hover:text-gray-700 p-2"
+                onClick={handleAnalysisClose}
+                className="text-gray-500 hover:text-gray-700 p-3 hover:bg-gray-100"
               >
-                ✕
+                <X className="h-6 w-6" />
               </Button>
             </div>
             <div className="max-md:flex-1 max-md:overflow-y-auto">
               <AIAnalysis 
                 result={analysisResult} 
-                onBack={() => setShowAnalysis(false)}
+                onBack={handleAnalysisClose}
                 isLoading={false}
                 aiAnalysisId={currentAnalysisId || undefined}
               />
@@ -203,9 +227,9 @@ const DiaryDetailModal: React.FC<DiaryDetailModalProps> = ({ diary, isOpen, onCl
                 variant="ghost" 
                 size="sm"
                 onClick={onClose}
-                className="text-gray-500 hover:text-gray-700 p-2 ml-2"
+                className="text-gray-500 hover:text-gray-700 p-3 ml-2 hover:bg-gray-100"
               >
-                <X className="h-5 w-5" />
+                <X className="h-6 w-6" />
               </Button>
             </div>
           </div>
