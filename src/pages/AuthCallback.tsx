@@ -39,7 +39,7 @@ const AuthCallback = () => {
           // 더 안정적인 리디렉션을 위해 약간의 지연 후 이동
           setTimeout(() => {
             window.location.href = '/';
-          }, 500);
+          }, 400);
           return;
         }
 
