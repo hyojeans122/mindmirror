@@ -50,10 +50,10 @@ const AuthCallback = () => {
           
           if (sessionError) {
             console.error('세션 복구 오류:', sessionError);
-            setError('세션 복구 중 오류가 발생했습니다.');
+            setError('세션 복구 중 오류가  발생했습니다.');
             return;
           }
-          
+           
           if (sessionData.session?.user) {
             setUser(sessionData.session.user);
             navigate('/');
