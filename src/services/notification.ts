@@ -198,32 +198,33 @@ class NotificationService {
 
   // 즉시 알림 표시
   public async showNotification(message: NotificationMessage): Promise<void> {
-    if (this.permission !== 'granted') {
-      const granted = await this.requestPermission();
-      if (!granted) return;
+    try {
+      if (this.permission !== 'granted') {
+        console.warn('알림 권한이 허용되지 않았습니다.');
+        return;
+      }
+
+      // TODO: React Native 앱 개발 시 Expo Notifications로 변경
+      // import * as Notifications from 'expo-notifications';
+      if ('Notification' in window) {
+        new Notification(message.title, { // → Notifications.scheduleNotificationAsync()
+          body: message.body,
+          icon: message.icon || '/favicon.ico',
+          badge: '/favicon.ico',
+          tag: message.id,
+          requireInteraction: false,
+          silent: false
+        });
+      } else if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        // 서비스 워커를 통한 백그라운드 알림
+        navigator.serviceWorker.controller.postMessage({
+          type: 'SHOW_NOTIFICATION',
+          message
+        });
+      }
+    } catch (error) {
+      console.error('알림 표시 실패:', error);
     }
-
-    const notification = new Notification(message.title, {
-      body: message.body,
-      icon: message.icon || '/favicon.ico',
-      badge: '/icons/badge.png',
-      tag: message.id,
-      requireInteraction: false,
-      silent: false
-    });
-
-    // 알림 클릭 시 앱으로 이동
-    notification.onclick = () => {
-      window.focus();
-      notification.close();
-      // 일기 작성 페이지로 이동
-      window.location.href = '/';
-    };
-
-    // 5초 후 자동 닫기
-    setTimeout(() => {
-      notification.close();
-    }, 5000);
   }
 
   // 랜덤 메시지 선택
@@ -296,7 +297,8 @@ class NotificationService {
   private async sendScheduledNotification(preference: NotificationPreference): Promise<void> {
     // 오늘 이미 일기를 작성했는지 확인
     const today = new Date().toISOString().split('T')[0];
-    const todayDiary = localStorage.getItem(`diary_${today}`);
+    // TODO: React Native 앱 개발 시 AsyncStorage로 변경
+    const todayDiary = localStorage.getItem(`diary_${today}`); // → AsyncStorage.getItem(`diary_${today}`)
     
     if (todayDiary) {
       console.log('오늘 일기가 이미 작성되어 알림을 건너뜁니다.');
@@ -388,7 +390,8 @@ class NotificationService {
   // 로컬 스토리지에서 설정 불러오기 (동기, 호환성용)
   public getStoredPreferencesSync(): NotificationPreference[] {
     try {
-      const stored = localStorage.getItem('notification_preferences');
+      // TODO: React Native 앱 개발 시 AsyncStorage로 변경
+      const stored = localStorage.getItem('notification_preferences'); // → AsyncStorage.getItem('notification_preferences')
       return stored ? JSON.parse(stored) : [];
     } catch (error) {
       console.error('로컬 알림 설정 불러오기 실패:', error);
