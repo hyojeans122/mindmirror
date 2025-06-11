@@ -22,7 +22,7 @@ import type { AIAnalysisResult } from '@/components/AIAnalysis';
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
 // 확장된 일기 타입 (is_analyzed 필드 포함)
-interface ExtendedDiaryRow extends DiaryRow {
+interface ExtendedDiaryRow extends Omit<DiaryRow, 'is_analyzed'> {
   is_analyzed?: boolean;
 }
 
@@ -297,9 +297,18 @@ const Calendar = () => {
                       );
                     }
                     
+                    // 같은 날짜 내에서 시간순 정렬 적용 (최신 시간이 위로)
+                    const sortedDayDiaries = [...dayDiaries].sort((a, b) => {
+                      const aTime = new Date(a.created_at);
+                      const bTime = new Date(b.created_at);
+                      
+                      // 단순히 created_at 시간 기준으로 내림차순 정렬 (최신이 위로)
+                      return bTime.getTime() - aTime.getTime();
+                    });
+                    
                     return (
                       <div className="space-y-4 max-md:space-y-2">
-                        {dayDiaries.map((diary) => (
+                        {sortedDayDiaries.map((diary) => (
                           <div 
                             key={diary.id} 
                             className="border border-mindmirror-border/30 rounded-lg p-4 hover:border-mindmirror-border/50 transition-colors cursor-pointer hover:bg-gray-50 max-md:rounded-none max-md:p-2"
@@ -384,6 +393,11 @@ const Calendar = () => {
           diary={selectedDiary}
           isOpen={showDiaryModal}
           onClose={() => setShowDiaryModal(false)}
+          currentPage="calendar"
+          onDiaryDeleted={() => {
+            // 일기 삭제 후 캘린더 새로고침
+            loadDiariesForCurrentMonth();
+          }}
         />
       )}
     </Layout>

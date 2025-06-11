@@ -134,20 +134,26 @@ const NotificationSettings: React.FC = () => {
 
   // 알림 권한 요청
   const requestPermission = async () => {
-    const granted = await notificationService.requestPermission();
-    setPermissionGranted(granted);
-    
-    if (granted) {
+    try {
+      const granted = await notificationService.requestPermission();
+      setPermissionGranted(granted);
+      
+      if (granted) {
+        toast({
+          title: '알림 권한 허용됨! 🔔',
+          description: '이제 일기 작성 알림을 받을 수 있습니다.'
+        });
+      }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '알림 권한 요청 중 오류가 발생했습니다.';
+      
       toast({
-        title: '알림 권한 허용됨! 🔔',
-        description: '이제 일기 작성 알림을 받을 수 있습니다.'
-      });
-    } else {
-      toast({
-        title: '알림 권한 거부됨',
-        description: '브라우저 설정에서 알림을 허용해주세요.',
+        title: '알림 권한 설정 실패',
+        description: errorMessage,
         variant: 'destructive'
       });
+      
+      setPermissionGranted(false);
     }
   };
 

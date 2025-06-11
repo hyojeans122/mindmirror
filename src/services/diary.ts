@@ -130,6 +130,9 @@ export const getDiaries = async (limit: number = 10, offset: number = 0) => {
     throw new Error('로그인이 필요합니다');
   }
 
+  // 복잡한 정렬을 위해 클라이언트 사이드에서 정렬 처리
+  // 1차: entry_date 내림차순 (최신 날짜 먼저)  
+  // 2차: 같은 날짜 내에서 시간 내림차순 (늦은 시간 먼저: 23시 > 0시)
   const { data, error } = await supabase
     .from('diaries')
     .select(`
@@ -138,6 +141,7 @@ export const getDiaries = async (limit: number = 10, offset: number = 0) => {
     `)
     .eq('user_id', user.id)
     .order('entry_date', { ascending: false })
+    .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (error) {
@@ -145,8 +149,26 @@ export const getDiaries = async (limit: number = 10, offset: number = 0) => {
     throw new Error('일기 목록을 불러오는데 실패했습니다.');
   }
 
+  if (!data) {
+    return [];
+  }
+
+  // 클라이언트 사이드에서 정교한 시간 정렬 수행
+  const sortedData = data.sort((a, b) => {
+    // 1차 정렬: entry_date (최신 날짜 먼저)
+    const dateCompare = new Date(b.entry_date).getTime() - new Date(a.entry_date).getTime();
+    if (dateCompare !== 0) return dateCompare;
+
+    // 2차 정렬: 같은 날짜 내에서 시간 정렬 (최신 시간이 위로)
+    const aTime = new Date(a.created_at);
+    const bTime = new Date(b.created_at);
+    
+    // 단순히 created_at 시간 기준으로 내림차순 정렬 (최신이 위로)
+    return bTime.getTime() - aTime.getTime();
+  });
+
   // AI 분석 상태를 포함한 확장된 일기 데이터 반환
-  return data.map(diary => ({
+  return sortedData.map(diary => ({
     ...diary,
     is_analyzed: diary.ai_analyses && diary.ai_analyses.length > 0
   }));
@@ -247,14 +269,33 @@ export async function getDiariesByDateRange(
     .eq('user_id', user.id)
     .gte('entry_date', startDate)
     .lte('entry_date', endDate)
-    .order('entry_date', { ascending: false });
+    .order('entry_date', { ascending: false })
+    .order('created_at', { ascending: false });
 
   if (error) {
     console.error('날짜 범위 일기 조회 오류:', error);
     throw new Error(`일기 조회에 실패했습니다: ${error.message}`);
   }
 
-  return data || [];
+  if (!data) {
+    return [];
+  }
+
+  // 클라이언트 사이드에서 정교한 시간 정렬 수행
+  const sortedData = data.sort((a, b) => {
+    // 1차 정렬: entry_date (최신 날짜 먼저)
+    const dateCompare = new Date(b.entry_date).getTime() - new Date(a.entry_date).getTime();
+    if (dateCompare !== 0) return dateCompare;
+
+    // 2차 정렬: 같은 날짜 내에서 시간 정렬 (최신 시간이 위로)
+    const aTime = new Date(a.created_at);
+    const bTime = new Date(b.created_at);
+    
+    // 단순히 created_at 시간 기준으로 내림차순 정렬 (최신이 위로)
+    return bTime.getTime() - aTime.getTime();
+  });
+
+  return sortedData;
 }
 
 /**

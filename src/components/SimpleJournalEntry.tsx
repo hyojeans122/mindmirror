@@ -13,10 +13,10 @@ import type { Database } from '@/integrations/supabase/types';
 
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
-// MindMirror 스타일 일기 작성 컴포넌트 - Dieter Rams 디자인 원칙 적용
-// "기능을 보고 즉시 이해할 수 있는 직관적 UI"
-// Difficulty: Easy
-// Learning Keywords: Minimal Design, User Focus, Functional Interface, Clean UX, MindMirror Style
+// 통합된 일기 작성 컴포넌트 - 앱 개발을 위해 단일 컴포넌트로 통합
+// 여러 일기 작성 지원, 주제 추천, 자동 저장 기능 포함
+// Difficulty: Easy  
+// Learning Keywords: Unified Component, React Native Ready, Mobile Compatibility
 
 interface SimpleJournalEntryProps {
   onAnalyze: (text: string, diaryId?: string) => void;
@@ -114,8 +114,10 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
   }, [user]);
 
   // 임시 저장된 내용 복원
+  // TODO: React Native 앱 개발 시 AsyncStorage로 변경
+  // import AsyncStorage from '@react-native-async-storage/async-storage';
   useEffect(() => {
-    const savedDraft = localStorage.getItem("journalDraft");
+    const savedDraft = localStorage.getItem("journalDraft"); // → AsyncStorage.getItem("journalDraft")
     if (savedDraft) {
       setText(savedDraft);
     }
@@ -126,10 +128,11 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
   }, []);
 
   // 자동 저장 - 15분 단위로만
+  // TODO: React Native 앱 개발 시 AsyncStorage로 변경
   useEffect(() => {
     if (text.length > 0) {
       const timer = setTimeout(() => {
-        localStorage.setItem("journalDraft", text);
+        localStorage.setItem("journalDraft", text); // → AsyncStorage.setItem("journalDraft", text)
       }, 15 * 60 * 1000); // 15분 = 900,000ms
       return () => clearTimeout(timer);
     }
@@ -169,7 +172,8 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
 
       const savedDiary = await createDiary(diaryData);
       
-      localStorage.removeItem("journalDraft");
+      // TODO: React Native 앱 개발 시 AsyncStorage로 변경
+      localStorage.removeItem("journalDraft"); // → AsyncStorage.removeItem("journalDraft")
       setText(""); // 일기 저장 후 텍스트 초기화
       
       // 일기 목록 업데이트

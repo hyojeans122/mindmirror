@@ -23,7 +23,7 @@ import { getAIAnalysisByDiaryId } from '@/services/aiAnalysisService';
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
 // 확장된 일기 타입 (is_analyzed 필드 포함)
-interface ExtendedDiaryRow extends DiaryRow {
+interface ExtendedDiaryRow extends Omit<DiaryRow, 'is_analyzed'> {
   is_analyzed?: boolean;
 }
 
@@ -105,11 +105,12 @@ const Diary = () => {
            diary.content.toLowerCase().includes(searchTerm.toLowerCase());
   });
 
-  // 정렬
+  // 정렬 - DB에서 이미 최신순으로 정렬되어 오므로 필요한 경우만 재정렬
   const sortedDiaries = [...filteredDiaries].sort((a, b) => {
     switch (sortBy) {
       case "newest":
-        return new Date(b.entry_date).getTime() - new Date(a.entry_date).getTime();
+        // DB에서 이미 최신순 정렬이므로 그대로 사용 (정렬 안함)
+        return 0;
       case "oldest":
         return new Date(a.entry_date).getTime() - new Date(b.entry_date).getTime();
       case "title":
@@ -462,6 +463,11 @@ const Diary = () => {
             diary={selectedDiary}
             isOpen={showDiaryModal}
             onClose={() => setShowDiaryModal(false)}
+            currentPage="diary"
+            onDiaryDeleted={() => {
+              // 일기 삭제 후 목록 새로고침
+              loadDiaries(1, true);
+            }}
           />
         )}
       </div>

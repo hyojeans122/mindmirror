@@ -7,7 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { subDays, format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import Layout from '@/components/Layout';
@@ -46,6 +46,8 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [chartHeight, setChartHeight] = useState(400);
+  const [selectedWeekOffset, setSelectedWeekOffset] = useState(0); // 0: 이번 주, 1: 지난 주, 2: 2주전...
+  const [expandedDates, setExpandedDates] = useState<Set<string>>(new Set()); // 펼쳐진 날짜들을 추적
   
   // 반응형 차트 높이 설정
   useEffect(() => {
@@ -96,6 +98,19 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
   const timeSeriesData = generateTimeSeriesData(emotionData);
   const distributionData = generateDistributionData(emotionData);
   const moodTrend = analyzeMoodTrend(emotionData);
+
+  // 날짜별 접기/펼치기 토글 함수
+  const toggleDateExpansion = (date: string) => {
+    setExpandedDates(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(date)) {
+        newSet.delete(date);
+      } else {
+        newSet.add(date);
+      }
+      return newSet;
+    });
+  };
 
   // 비회원용 빈 상태 컴포넌트
   const GuestEmptyState = () => (
@@ -331,67 +346,221 @@ const EmotionDashboard: React.FC<EmotionDashboardProps> = ({ onBack }) => {
 
             {/* 한주 이벤트 요약 섹션 */}
             <div className="mindmirror-card md:border border-0 rounded-lg md:rounded-lg rounded-none p-6">
-              <div className="text-center mb-6">
-                <h2 className="text-xl font-semibold text-mindmirror-text mb-2">한주 이벤트 요약</h2>
-                <p className="text-mindmirror-text-light">이번 주 기록한 내용을 바탕으로 주요 이벤트를 정리했어요</p>
-              </div>
-              
               <div className="space-y-4">
-                {/* 이번 주 데이터가 있는 경우 */}
-                {(() => {
-                  const oneWeekAgo = new Date();
-                  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-                  const thisWeekData = emotionData.filter(item => new Date(item.date) >= oneWeekAgo);
+                {/* 헤더와 주간 네비게이션 */}
+                <div className="text-center space-y-4">
+                  <div>
+                    <h2 className="text-xl font-semibold text-mindmirror-text mb-2">한주 이벤트 요약</h2>
+                    <p className="text-mindmirror-text-light">AI 분석 완료된 내용을 바탕으로 이벤트를 정리했어요</p>
+                  </div>
                   
-                  if (thisWeekData.length === 0) {
+                  {/* 주간 선택 네비게이션 */}
+                  <div className="flex items-center justify-center gap-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedWeekOffset(prev => prev + 1)}
+                      className="p-2"
+                      disabled={selectedWeekOffset >= 4} // 최대 4주 전까지
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    
+                    <div className="min-w-[120px] text-center">
+                      <p className="text-sm font-medium text-mindmirror-text">
+                        {(() => {
+                          if (selectedWeekOffset === 0) return "이번 주";
+                          if (selectedWeekOffset === 1) return "지난 주"; 
+                          return `${selectedWeekOffset}주 전`;
+                        })()}
+                      </p>
+                      <p className="text-xs text-mindmirror-text-light">
+                        {(() => {
+                          const today = new Date();
+                          const targetDate = new Date();
+                          targetDate.setDate(today.getDate() - (selectedWeekOffset * 7));
+                          
+                          // 주의 시작일과 끝일 계산
+                          const startOfTargetWeek = new Date(targetDate);
+                          startOfTargetWeek.setDate(targetDate.getDate() - targetDate.getDay());
+                          const endOfTargetWeek = new Date(startOfTargetWeek);
+                          endOfTargetWeek.setDate(startOfTargetWeek.getDate() + 6);
+                          
+                          return `${format(startOfTargetWeek, 'M.d', { locale: ko })} - ${format(endOfTargetWeek, 'M.d', { locale: ko })}`;
+                        })()}
+                      </p>
+                    </div>
+                    
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedWeekOffset(prev => Math.max(0, prev - 1))}
+                      className="p-2"
+                      disabled={selectedWeekOffset <= 0}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                
+                {/* 선택된 주의 데이터 표시 */}
+                {(() => {
+                  const today = new Date();
+                  const targetDate = new Date();
+                  targetDate.setDate(today.getDate() - (selectedWeekOffset * 7));
+                  
+                  // 주의 시작일과 끝일 계산
+                  const startOfWeek = new Date(targetDate);
+                  startOfWeek.setDate(targetDate.getDate() - targetDate.getDay());
+                  const endOfWeek = new Date(startOfWeek);
+                  endOfWeek.setDate(startOfWeek.getDate() + 6);
+                  
+                  // 해당 주의 데이터 필터링
+                  const weekData = emotionData.filter(item => {
+                    const itemDate = new Date(item.date);
+                    return itemDate >= startOfWeek && itemDate <= endOfWeek;
+                  });
+                  
+                  // 최신 날짜가 상단에 오도록 정렬
+                  weekData.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+                  
+                  if (weekData.length === 0) {
                     return (
                       <div className="text-center py-8">
-                        <p className="text-mindmirror-text-light">이번 주에 작성된 일기가 없습니다.</p>
-                        <p className="text-sm text-mindmirror-text-light mt-1">일기를 작성하면 주간 이벤트 요약을 확인할 수 있어요!</p>
+                        <p className="text-mindmirror-text-light">
+                          {selectedWeekOffset === 0 ? "이번 주에" : `${selectedWeekOffset}주 전에`} AI 분석 완료된 일기가 없습니다.
+                        </p>
+                        <p className="text-sm text-mindmirror-text-light mt-1">일기를 작성하고 AI 분석을 받으면 주간 이벤트 요약을 확인할 수 있어요!</p>
                       </div>
                     );
                   }
                   
+                  // 날짜별로 데이터 그룹화
+                  const groupedByDate = weekData.reduce((acc, item) => {
+                    const dateKey = item.date;
+                    if (!acc[dateKey]) {
+                      acc[dateKey] = [];
+                    }
+                    acc[dateKey].push(item);
+                    return acc;
+                  }, {} as Record<string, typeof weekData>);
+
                   return (
                     <>
-                      {/* 주요 이벤트 타임라인 */}
+                      {/* 날짜별 그룹화된 이벤트 */}
                       <div className="space-y-3">
-                        <h3 className="text-sm font-medium text-mindmirror-text mb-3"></h3>
-                        {thisWeekData.slice(0, 5).map((dayData, index) => (
-                          <div key={index} className="flex items-start gap-3 p-3 bg-mindmirror-bg rounded-lg">
-                            <div className="flex-shrink-0">
-                              <div className="text-sm font-medium text-mindmirror-text mb-1">
-                                {format(new Date(dayData.date), 'M.d', { locale: ko })}
-                              </div>
-                              <div className="text-xs text-mindmirror-text-light">
-                                {format(new Date(dayData.date), 'EEEE', { locale: ko })}
-                              </div>
-                              {dayData.emotions && dayData.emotions.length > 0 && (
-                                <span className="text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded mt-1 inline-block">
-                                  {dayData.emotions[0]}
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm text-mindmirror-text leading-relaxed font-medium">
-                                {/* AI 분석 결과의 오늘의 요약 내용 표시 */}
-                                {dayData.analysis?.behaviorSummary || (dayData.emotions && dayData.emotions.length > 0 ? 
-                                  `${dayData.emotions[0]}을(를) 느꼈던 하루` :
-                                  '감정을 기록한 하루'
+                        {Object.entries(groupedByDate)
+                          .sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime())
+                          .map(([date, dayEntries]) => {
+                            const isExpanded = expandedDates.has(date);
+                            const hasMultipleEntries = dayEntries.length > 1;
+                            const mainEmotions = dayEntries.flatMap(entry => entry.emotions).slice(0, 3);
+                            const uniqueEmotions = [...new Set(mainEmotions)];
+
+                            return (
+                              <div key={date} className="border border-mindmirror-border/30 rounded-lg bg-white">
+                                {/* 날짜 헤더 (항상 표시) */}
+                                <div 
+                                  className={`p-4 ${hasMultipleEntries ? 'cursor-pointer hover:bg-gray-50' : ''} transition-colors`}
+                                  onClick={() => hasMultipleEntries && toggleDateExpansion(date)}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <div>
+                                        <div className="flex items-center gap-2">
+                                          <span className="text-sm font-medium text-mindmirror-text">
+                                            {format(new Date(date), 'M.d', { locale: ko })}
+                                          </span>
+                                          <span className="text-xs text-mindmirror-text-light">
+                                            {format(new Date(date), 'EEEE', { locale: ko })}
+                                          </span>
+                                                                                     {hasMultipleEntries && (
+                                             <span className="text-xs bg-mindmirror-primary/10 text-mindmirror-primary px-2 py-1 rounded-full">
+                                               {dayEntries.length}개 일기 더보기
+                                             </span>
+                                           )}
+                                        </div>
+                                        {uniqueEmotions.length > 0 && (
+                                          <div className="flex items-center gap-1 mt-1">
+                                            {uniqueEmotions.map((emotion, idx) => (
+                                              <span key={idx} className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                                                {emotion}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    
+                                    {hasMultipleEntries && (
+                                      <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
+                                        {isExpanded ? (
+                                          <ChevronUp className="h-4 w-4 text-gray-400" />
+                                        ) : (
+                                          <ChevronDown className="h-4 w-4 text-gray-400" />
+                                        )}
+                                      </Button>
+                                    )}
+                                  </div>
+                                  
+                                  {/* 단일 일기이거나 접혀있을 때 대표 내용 표시 */}
+                                  {(!hasMultipleEntries || !isExpanded) && (
+                                    <div className="mt-2">
+                                                                             <p className="text-sm text-mindmirror-text leading-relaxed">
+                                         {hasMultipleEntries ? (
+                                           // 여러 일기가 있는 경우 첫 번째(가장 최근) 일기 내용 표시
+                                           dayEntries[0].analysis?.behaviorSummary || 
+                                           (dayEntries[0].emotions.length > 0 ? 
+                                             `${dayEntries[0].emotions[0]}을(를) 느꼈던 하루` : 
+                                             '감정을 기록한 하루'
+                                           )
+                                         ) : (
+                                           // 단일 일기인 경우 내용 표시
+                                           dayEntries[0].analysis?.behaviorSummary || 
+                                           (dayEntries[0].emotions.length > 0 ? 
+                                             `${dayEntries[0].emotions[0]}을(를) 느꼈던 하루` : 
+                                             '감정을 기록한 하루'
+                                           )
+                                         )}
+                                       </p>
+                                    </div>
+                                  )}
+                                </div>
+
+                                {/* 펼쳐진 상태일 때 개별 일기들 표시 */}
+                                {hasMultipleEntries && isExpanded && (
+                                  <div className="border-t border-mindmirror-border/20">
+                                    {dayEntries.map((entry, idx) => (
+                                      <div key={idx} className="p-4 border-b border-mindmirror-border/10 last:border-b-0">
+                                        <div className="flex items-start gap-3">
+                                          <div className="flex-shrink-0 w-2 h-2 bg-mindmirror-primary/40 rounded-full mt-2"></div>
+                                          <div className="flex-1">
+                                            {entry.emotions.length > 0 && (
+                                              <div className="flex items-center gap-1 mb-1">
+                                                {entry.emotions.slice(0, 2).map((emotion, emotionIdx) => (
+                                                  <span key={emotionIdx} className="text-xs text-mindmirror-primary bg-mindmirror-primary/10 px-2 py-0.5 rounded">
+                                                    {emotion}
+                                                  </span>
+                                                ))}
+                                              </div>
+                                            )}
+                                            <p className="text-sm text-mindmirror-text leading-relaxed">
+                                              {entry.analysis?.behaviorSummary || 
+                                               (entry.emotions.length > 0 ? 
+                                                 `${entry.emotions[0]}을(를) 느꼈던 순간` : 
+                                                 '감정을 기록한 순간'
+                                               )}
+                                            </p>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
                                 )}
-                              </p>
-                            </div>
-                          </div>
-                        ))}
+                              </div>
+                            );
+                          })}
                       </div>
-                      
-                      {thisWeekData.length > 5 && (
-                        <div className="text-center pt-3">
-                          <p className="text-xs text-mindmirror-text-light">
-                            외 {thisWeekData.length - 5}일 더 기록됨
-                          </p>
-                        </div>
-                      )}
                     </>
                   );
                 })()}

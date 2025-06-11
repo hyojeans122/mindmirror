@@ -2,6 +2,13 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
+// PWA용 Navigator 타입 확장
+declare global {
+  interface Navigator {
+    standalone?: boolean;
+  }
+}
+
 type NotificationPreferenceRow = Database['public']['Tables']['notification_preferences']['Row'];
 type NotificationPreferenceInsert = Database['public']['Tables']['notification_preferences']['Insert'];
 type NotificationPreferenceUpdate = Database['public']['Tables']['notification_preferences']['Update'];
@@ -150,9 +157,36 @@ class NotificationService {
       return true;
     }
 
-    const permission = await Notification.requestPermission();
-    this.permission = permission;
-    return permission === 'granted';
+    // 모바일 환경 감지
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    
+    // iOS Safari에서는 PWA가 아닌 경우 알림 제한
+    if (isIOS && !window.navigator.standalone) {
+      console.warn('iOS Safari에서는 홈 화면에 추가한 후 알림을 사용할 수 있습니다.');
+      throw new Error('iOS Safari에서는 "홈 화면에 추가" 후 알림을 사용할 수 있습니다.');
+    }
+
+    try {
+      // 모바일에서는 사용자 제스처 필요 - 명시적으로 권한 요청
+      const permission = await Notification.requestPermission();
+      this.permission = permission;
+      
+      if (permission === 'granted') {
+        return true;
+      } else if (permission === 'denied') {
+        if (isMobile) {
+          throw new Error('알림이 차단되었습니다. 브라우저 설정 > 사이트 설정 > 알림에서 허용해주세요.');
+        } else {
+          throw new Error('알림이 차단되었습니다. 브라우저 주소창 옆의 자물쇠 아이콘을 클릭해서 알림을 허용해주세요.');
+        }
+      } else {
+        throw new Error('알림 권한이 거부되었습니다.');
+      }
+    } catch (error) {
+      console.error('알림 권한 요청 실패:', error);
+      throw error;
+    }
   }
 
   // 현재 권한 상태 확인
@@ -164,32 +198,33 @@ class NotificationService {
 
   // 즉시 알림 표시
   public async showNotification(message: NotificationMessage): Promise<void> {
-    if (this.permission !== 'granted') {
-      const granted = await this.requestPermission();
-      if (!granted) return;
+    try {
+      if (this.permission !== 'granted') {
+        console.warn('알림 권한이 허용되지 않았습니다.');
+        return;
+      }
+
+      // TODO: React Native 앱 개발 시 Expo Notifications로 변경
+      // import * as Notifications from 'expo-notifications';
+      if ('Notification' in window) {
+        new Notification(message.title, { // → Notifications.scheduleNotificationAsync()
+          body: message.body,
+          icon: message.icon || '/favicon.ico',
+          badge: '/favicon.ico',
+          tag: message.id,
+          requireInteraction: false,
+          silent: false
+        });
+      } else if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        // 서비스 워커를 통한 백그라운드 알림
+        navigator.serviceWorker.controller.postMessage({
+          type: 'SHOW_NOTIFICATION',
+          message
+        });
+      }
+    } catch (error) {
+      console.error('알림 표시 실패:', error);
     }
-
-    const notification = new Notification(message.title, {
-      body: message.body,
-      icon: message.icon || '/favicon.ico',
-      badge: '/icons/badge.png',
-      tag: message.id,
-      requireInteraction: false,
-      silent: false
-    });
-
-    // 알림 클릭 시 앱으로 이동
-    notification.onclick = () => {
-      window.focus();
-      notification.close();
-      // 일기 작성 페이지로 이동
-      window.location.href = '/';
-    };
-
-    // 5초 후 자동 닫기
-    setTimeout(() => {
-      notification.close();
-    }, 5000);
   }
 
   // 랜덤 메시지 선택
@@ -262,7 +297,8 @@ class NotificationService {
   private async sendScheduledNotification(preference: NotificationPreference): Promise<void> {
     // 오늘 이미 일기를 작성했는지 확인
     const today = new Date().toISOString().split('T')[0];
-    const todayDiary = localStorage.getItem(`diary_${today}`);
+    // TODO: React Native 앱 개발 시 AsyncStorage로 변경
+    const todayDiary = localStorage.getItem(`diary_${today}`); // → AsyncStorage.getItem(`diary_${today}`)
     
     if (todayDiary) {
       console.log('오늘 일기가 이미 작성되어 알림을 건너뜁니다.');
@@ -354,7 +390,8 @@ class NotificationService {
   // 로컬 스토리지에서 설정 불러오기 (동기, 호환성용)
   public getStoredPreferencesSync(): NotificationPreference[] {
     try {
-      const stored = localStorage.getItem('notification_preferences');
+      // TODO: React Native 앱 개발 시 AsyncStorage로 변경
+      const stored = localStorage.getItem('notification_preferences'); // → AsyncStorage.getItem('notification_preferences')
       return stored ? JSON.parse(stored) : [];
     } catch (error) {
       console.error('로컬 알림 설정 불러오기 실패:', error);
@@ -536,6 +573,12 @@ export const formatDays = (days: number[]): string => {
   return days.map(getDayName).join(', ');
 };
 
+// 오늘 날짜를 YYYY-MM-DD 형식으로 반환
+const getTodayDateString = (): string => {
+  const today = new Date();
+  return today.toISOString().split('T')[0];
+};
+
 // 오늘 일기 작성 여부 확인
 const checkTodayDiary = async (userId: string): Promise<boolean> => {
   try {
@@ -558,7 +601,7 @@ const checkTodayDiary = async (userId: string): Promise<boolean> => {
 const showDiaryReminder = async (preference: NotificationPreference) => {
   try {
     // 오늘 일기가 이미 작성되었는지 확인
-    const userId = preference.user_id;
+    const userId = preference.userId;
     const hasTodayDiary = await checkTodayDiary(userId);
     
     if (hasTodayDiary) {
@@ -567,9 +610,10 @@ const showDiaryReminder = async (preference: NotificationPreference) => {
 
     // 알림 표시
     if (Notification.permission === 'granted') {
-      new Notification('MindMirror 일기 알림', {
-        body: preference.message,
-        icon: '/favicon.ico',
+      const message = notificationService.getRandomMessage(preference.messageType);
+      new Notification(message.title, {
+        body: message.body,
+        icon: message.icon || '/favicon.ico',
         tag: 'diary-reminder'
       });
     }

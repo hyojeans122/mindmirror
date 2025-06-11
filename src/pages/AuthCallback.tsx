@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 const AuthCallback = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, loading, setUser } = useAuth();
+  const { user, loading } = useAuth();
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,12 +32,14 @@ const AuthCallback = () => {
 
         if (data.session?.user) {
           // 로그인 성공
-          setUser(data.session.user);
           toast({
             title: "로그인 성공",
             description: `${data.session.user.email}으로 로그인했습니다.`,
           });
-          navigate('/');
+          // 더 안정적인 리디렉션을 위해 약간의 지연 후 이동
+          setTimeout(() => {
+            window.location.href = '/';
+          }, 400);
           return;
         }
 
@@ -55,8 +57,10 @@ const AuthCallback = () => {
           }
            
           if (sessionData.session?.user) {
-            setUser(sessionData.session.user);
-            navigate('/');
+            // 세션 복구 성공, 리디렉션
+            setTimeout(() => {
+              window.location.href = '/';
+            }, 500);
             return;
           }
         }
@@ -74,7 +78,7 @@ const AuthCallback = () => {
     };
 
     handleAuthCallback();
-  }, [navigate, setUser]);
+  }, [navigate]);
 
   // 로딩 중 표시
   return (
