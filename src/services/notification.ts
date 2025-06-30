@@ -1,6 +1,7 @@
 // 알림 스케줄링 및 관리 시스템
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
+import { storage } from '../utils/storage';
 
 // PWA용 Navigator 타입 확장
 declare global {
@@ -293,16 +294,18 @@ class NotificationService {
     return null;
   }
 
-  // 스케줄된 알림 전송
+  // 스케줄된 알림 전송 (크로스 플랫폼 호환)
   private async sendScheduledNotification(preference: NotificationPreference): Promise<void> {
     // 오늘 이미 일기를 작성했는지 확인
     const today = new Date().toISOString().split('T')[0];
-    // TODO: React Native 앱 개발 시 AsyncStorage로 변경
-    const todayDiary = localStorage.getItem(`diary_${today}`); // → AsyncStorage.getItem(`diary_${today}`)
-    
-    if (todayDiary) {
-      console.log('오늘 일기가 이미 작성되어 알림을 건너뜁니다.');
-      return;
+    try {
+      const todayDiary = await storage.getItem(`diary_${today}`);
+      if (todayDiary) {
+        console.log('오늘 일기가 이미 작성되어 알림을 건너뜁니다.');
+        return;
+      }
+    } catch (error) {
+      console.error('일기 확인 실패:', error);
     }
 
     const message = this.getRandomMessage(preference.messageType);
@@ -390,9 +393,12 @@ class NotificationService {
   // 로컬 스토리지에서 설정 불러오기 (동기, 호환성용)
   public getStoredPreferencesSync(): NotificationPreference[] {
     try {
-      // TODO: React Native 앱 개발 시 AsyncStorage로 변경
-      const stored = localStorage.getItem('notification_preferences'); // → AsyncStorage.getItem('notification_preferences')
-      return stored ? JSON.parse(stored) : [];
+      // 웹 환경에서만 동기적으로 접근 (React Native에서는 비동기 getStoredPreferences 사용)
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const stored = localStorage.getItem('notification_preferences');
+        return stored ? JSON.parse(stored) : [];
+      }
+      return [];
     } catch (error) {
       console.error('로컬 알림 설정 불러오기 실패:', error);
       return [];

@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import type { Database } from '@/integrations/supabase/types';
+import { storage } from '../utils/storage';
 
 type DiaryRow = Database['public']['Tables']['diaries']['Row'];
 
@@ -113,26 +114,35 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
     checkTodayDiaries();
   }, [user]);
 
-  // 임시 저장된 내용 복원
-  // TODO: React Native 앱 개발 시 AsyncStorage로 변경
-  // import AsyncStorage from '@react-native-async-storage/async-storage';
+  // 임시 저장된 내용 복원 (크로스 플랫폼 호환)
   useEffect(() => {
-    const savedDraft = localStorage.getItem("journalDraft"); // → AsyncStorage.getItem("journalDraft")
-    if (savedDraft) {
-      setText(savedDraft);
-    }
+    const loadSavedDraft = async () => {
+      try {
+        const savedDraft = await storage.getItem("journalDraft");
+        if (savedDraft) {
+          setText(savedDraft);
+        }
+      } catch (error) {
+        console.error('임시 저장 내용 복원 실패:', error);
+      }
+    };
+
+    loadSavedDraft();
 
     if (textareaRef.current) {
       textareaRef.current.focus();
     }
   }, []);
 
-  // 자동 저장 - 15분 단위로만
-  // TODO: React Native 앱 개발 시 AsyncStorage로 변경
+  // 자동 저장 - 15분 단위로만 (크로스 플랫폼 호환)
   useEffect(() => {
     if (text.length > 0) {
-      const timer = setTimeout(() => {
-        localStorage.setItem("journalDraft", text); // → AsyncStorage.setItem("journalDraft", text)
+      const timer = setTimeout(async () => {
+        try {
+          await storage.setItem("journalDraft", text);
+        } catch (error) {
+          console.error('자동 저장 실패:', error);
+        }
       }, 15 * 60 * 1000); // 15분 = 900,000ms
       return () => clearTimeout(timer);
     }
@@ -172,8 +182,12 @@ const SimpleJournalEntry = ({ onAnalyze, isLoading, onDiaryCreated }: SimpleJour
 
       const savedDiary = await createDiary(diaryData);
       
-      // TODO: React Native 앱 개발 시 AsyncStorage로 변경
-      localStorage.removeItem("journalDraft"); // → AsyncStorage.removeItem("journalDraft")
+      // 임시 저장 내용 삭제 (크로스 플랫폼 호환)
+      try {
+        await storage.removeItem("journalDraft");
+      } catch (error) {
+        console.error('임시 저장 내용 삭제 실패:', error);
+      }
       setText(""); // 일기 저장 후 텍스트 초기화
       
       // 일기 목록 업데이트
