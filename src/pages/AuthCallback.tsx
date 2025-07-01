@@ -35,28 +35,76 @@ const AuthCallback = () => {
     return /android/.test(navigator.userAgent.toLowerCase());
   };
 
-  // 앱으로 리디렉션
-  const redirectToApp = () => {
-    if (isIOS()) {
-      // iOS 앱 열기
-      window.location.href = 'mindmirror://auth/success';
-      // 2초 후 앱이 열리지 않으면 App Store로
-      setTimeout(() => {
-        if (document.hasFocus()) {
-          window.location.href = 'https://apps.apple.com/app/mindmirror';
-        }
-      }, 2000);
-    } else if (isAndroid()) {
-      // Android 앱 열기
-      window.location.href = 'intent://auth/success#Intent;scheme=mindmirror;package=com.anonymous.mindmirrorapp;end';
-      // 2초 후 앱이 열리지 않으면 Play Store로
-      setTimeout(() => {
-        if (document.hasFocus()) {
-          window.location.href = 'https://play.google.com/store/apps/details?id=com.anonymous.mindmirrorapp';
-        }
-      }, 2000);
+// 앱으로 리디렉션
+const redirectToApp = async () => {
+  // Expo Go 환경 감지
+  const isExpoGo = window.location.search.includes('expo-go') || 
+                   document.referrer.includes('expo.dev') ||
+                   navigator.userAgent.includes('Expo');
+
+  if (isExpoGo) {
+    // Expo Go에서는 커스텀 스키마 미지원
+    alert('Expo Go에서는 자동 앱 이동이 지원되지 않습니다.\n\n수동으로 Expo Go 앱으로 돌아가서 로그인 상태를 확인해주세요.');
+    return;
+  }
+
+  try {
+    // 세션에서 토큰 가져오기
+    const { data: sessionData, error } = await supabase.auth.getSession();
+    
+    if (error) {
+      console.error('세션 가져오기 오류:', error);
+      // 토큰 없이 기본 리디렉션
+      if (isIOS()) {
+        window.location.href = 'mindmirror://auth/success';
+      } else if (isAndroid()) {
+        window.location.href = 'intent://auth/success#Intent;scheme=mindmirror;package=com.mindmirror.app;end';
+      }
+      return;
     }
-  };
+
+    if (sessionData.session) {
+      const accessToken = sessionData.session.access_token;
+      const refreshToken = sessionData.session.refresh_token;
+      
+      if (isIOS()) {
+        // iOS 앱 열기 (토큰 포함)
+        window.location.href = `mindmirror://auth/success?access_token=${accessToken}&refresh_token=${refreshToken}`;
+        // 2초 후 앱이 열리지 않으면 App Store로
+        setTimeout(() => {
+          if (document.hasFocus()) {
+            window.location.href = 'https://apps.apple.com/app/mindmirror';
+          }
+        }, 2000);
+      } else if (isAndroid()) {
+        // Android 앱 열기 (토큰 포함)
+        window.location.href = `intent://auth/success?access_token=${accessToken}&refresh_token=${refreshToken}#Intent;scheme=mindmirror;package=com.mindmirror.app;end`;
+        // 2초 후 앱이 열리지 않으면 Play Store로
+        setTimeout(() => {
+          if (document.hasFocus()) {
+            window.location.href = 'https://play.google.com/store/apps/details?id=com.mindmirror.app';
+          }
+        }, 2000);
+      }
+    } else {
+      // 세션이 없으면 기본 리디렉션
+      console.warn('세션이 없음, 기본 리디렉션 실행');
+      if (isIOS()) {
+        window.location.href = 'mindmirror://auth/success';
+      } else if (isAndroid()) {
+        window.location.href = 'intent://auth/success#Intent;scheme=mindmirror;package=com.mindmirror.app;end';
+      }
+    }
+  } catch (error) {
+    console.error('리디렉션 오류:', error);
+    // 오류 발생 시 기본 리디렉션
+    if (isIOS()) {
+      window.location.href = 'mindmirror://auth/success';
+    } else if (isAndroid()) {
+      window.location.href = 'intent://auth/success#Intent;scheme=mindmirror;package=com.mindmirror.app;end';
+    }
+  }
+};
 
   // 웹에서 계속하기
   const continueOnWeb = () => {
@@ -226,7 +274,7 @@ const AuthCallback = () => {
             <p className="text-xs text-gray-500">
               앱이 설치되지 않았나요? 
               <a 
-                href={isIOS() ? "https://apps.apple.com/app/mindmirror" : "https://play.google.com/store/apps/details?id=com.anonymous.mindmirrorapp"}
+                href={isIOS() ? "https://apps.apple.com/app/mindmirror" : "https://play.google.com/store/apps/details?id=com.mindmirror.app"}
                 className="text-mindmirror-primary ml-1 hover:underline"
                 target="_blank"
                 rel="noopener noreferrer"
